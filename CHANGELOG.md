@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The AI weather note waits for the saved note before requesting another one when a card opens or reconnects ([#60](https://github.com/alexsto1an/ha-ani-weather-card/issues/60)).
 - **A note for another place.** A card with its own `latitude`, `longitude` or `time_zone` keeps a note of its own. It shared one with a card on the same weather entity at home, and under a clear sky, which is day at one and night at the other, each kept rewriting it.
 - **The sun tracker's seasonal lights after a page load.** With `seasonal` on, the lights could be missing until the tracker next drew itself, up to a minute later, and again after leaving the view and coming back ([#58](https://github.com/alexsto1an/ha-ani-weather-card/issues/58)).
+- **Plane tags ran together.** Two planes flying one just above the other could pass with their tags a few pixels apart, so a line of one tag read as part of the other. Planes now keep a clear space between them, tags included ([#48](https://github.com/alexsto1an/ha-ani-weather-card/issues/48)).
 
 ## [1.6.1] - 2026-12-12
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { PlanesAnimation, MAX_CONCURRENT_PLANES, PLANE_STAGGER_MS, LANE_HOLD_MAX_SEC, FlyoverOptions, planeSpeed } from '../../src/planes-animation';
+import { PlanesAnimation, MAX_CONCURRENT_PLANES, PLANE_STAGGER_MS, LANE_HOLD_MAX_SEC, LANE_MARGIN_PX, FlyoverOptions, planeSpeed } from '../../src/planes-animation';
 import type { FlightInfo } from '../../src/flight-tracker';
+import { aircraftDrawing, type AircraftFamily } from '../../src/aircraft';
 
 function makeCardElement(): HTMLElement {
     const host = document.createElement('div');
@@ -332,7 +333,7 @@ describe('PlanesAnimation', () => {
 
     describe('planes at one height', () => {
         const CARD = 400, TAG = 90;
-        // jsdom lays nothing out: a 400 px card of the height each test sets, and tags 90 × 12 px
+        // jsdom lays nothing out: a 400 px card of the height each test sets, and tags 90 px wide, a line (12 px) for each span
         let height = 270;
         let width: ReturnType<typeof vi.spyOn>, tall: ReturnType<typeof vi.spyOn>;
         beforeEach(() => {
@@ -341,7 +342,7 @@ describe('PlanesAnimation', () => {
                 return this.classList.contains('plane-label') ? TAG : CARD;
             });
             tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-                return this.classList.contains('plane-label') ? 12 : height;
+                return this.classList.contains('plane-label') ? 12 * Math.max(1, this.children.length) : height;
             });
         });
         afterEach(() => { width.mockRestore(); tall.mockRestore(); });
@@ -352,7 +353,8 @@ describe('PlanesAnimation', () => {
 
         /** Run the clock, noting when and where each plane sets out; then where each is, tag included, at any moment. */
         function watch(seconds: number, also: Record<number, () => void> = {}) {
-            const out = new Map<string, { at: number; y: number; startX: number; endX: number; duration: number; width: number }>();
+            type Seen = { at: number; y: number; endY: number; startX: number; endX: number; duration: number; width: number; plane: number; height: number; mid: number; tag: number };
+            const out = new Map<string, Seen>();
             for (let ms = 0; ms <= seconds * 1000; ms += 250) {
                 also[ms]?.();
                 planeEls().forEach(el => {
@@ -362,8 +364,14 @@ describe('PlanesAnimation', () => {
                     const start = gsap().set.mock.calls.find(c => c[0] === plane)![1] as { x: number; y: number };
                     const tl = [...gsap().timeline.mock.results].map(r => r.value as { to: ReturnType<typeof vi.fn> })
                         .find(t => t.to.mock.calls[0]?.[0] === plane)!;
-                    const to = tl.to.mock.calls[0][1] as { x: number; duration: number };
-                    out.set(id, { at: ms / 1000, y: start.y, startX: start.x, endX: to.x, duration: to.duration, width: parseFloat(plane.style.width) + 6 + TAG });
+                    const to = tl.to.mock.calls[0][1] as { x: number; y: number; duration: number };
+                    const drawing = aircraftDrawing(plane.dataset.family as AircraftFamily);
+                    const w = parseFloat(plane.style.width);
+                    const label = plane.querySelector('.plane-label') as HTMLElement | null;
+                    out.set(id, {
+                        at: ms / 1000, y: start.y, endY: to.y, startX: start.x, endX: to.x, duration: to.duration, width: w + 6 + TAG,
+                        plane: w, height: w * drawing.aspect, mid: w * drawing.aspect * drawing.midTop / 100, tag: label ? label.offsetHeight : 0,
+                    });
                 });
                 vi.advanceTimersByTime(250);
             }
@@ -375,6 +383,17 @@ describe('PlanesAnimation', () => {
                 const left = Math.max(0, x), right = Math.min(CARD, x + p.width);
                 return right > left ? [left, right] : null;
             };
+            /** What's drawn of a plane over the card at a moment, its body and its tag, as [left, top, right, bottom] */
+            const drawn = (id: string, sec: number): number[][] => {
+                const p = out.get(id)!;
+                const flown = sec - p.at;
+                if (flown < 0 || flown > p.duration) return [];
+                const x = p.startX + (p.endX - p.startX) * (flown / p.duration);
+                const y = p.y + (p.endY - p.y) * (flown / p.duration);
+                const boxes = [[x, y, x + p.plane, y + p.height]];
+                if (p.tag) boxes.push([x + p.plane + 6, y + p.mid - p.tag / 2, x + p.plane + 6 + TAG, y + p.mid + p.tag / 2]);
+                return boxes.map(([l, t, r, b]) => [Math.max(0, l), t, Math.min(CARD, r), b]).filter(([l, , r]) => r > l);
+            };
             /** The least gap between two planes while both are over the card (Infinity if they never are) */
             const apart = (a: string, b: string) => {
                 let least = Infinity;
@@ -384,21 +403,61 @@ describe('PlanesAnimation', () => {
                 }
                 return least;
             };
+            /** The least space up or down between what's drawn of two planes, bodies and tags, wherever one is over or under the other on the card (Infinity if neither ever is) */
+            const clearance = (a: string, b: string) => {
+                let least = Infinity;
+                for (let sec = 0; sec <= seconds; sec += 0.05) {
+                    for (const p of drawn(a, sec)) for (const q of drawn(b, sec)) {
+                        if (Math.min(p[2], q[2]) <= Math.max(p[0], q[0])) continue;
+                        least = Math.min(least, Math.max(q[1] - p[3], p[1] - q[3]));
+                    }
+                }
+                return least;
+            };
             /** How far apart two planes fly, top to top: a tag is 12 px tall */
             const lanes = (a: string, b: string) => Math.abs(out.get(a)!.y - out.get(b)!.y);
-            return { out, apart, lanes };
+            return { out, apart, clearance, lanes };
         }
         const inBand = (y: number) => y >= 0.03 * height && y <= 0.4 * height;
 
         describe('with sky to spare', () => {
             it('flies three that arrive together as they arrive, each in a lane of its own', () => {
                 planes.flyOver([light('a'), light('b'), light('c', { groundSpeedKt: 180 })], DAY);
-                const { out, lanes } = watch(40);
+                const { out, lanes, clearance } = watch(40);
                 expect([...out.values()].map(p => p.at)).toEqual([0, PLANE_STAGGER_MS / 1000, 2 * PLANE_STAGGER_MS / 1000]);
                 expect(lanes('a', 'b')).toBeGreaterThan(12);
                 expect(lanes('b', 'c')).toBeGreaterThan(12);
                 expect(lanes('a', 'c')).toBeGreaterThan(12);
                 expect([...out.values()].every(p => inBand(p.y))).toBe(true);
+                // Tags in lanes side by side keep well apart: no nearer than a tag's own lines are, they'd read as one
+                expect(clearance('a', 'b')).toBeGreaterThanOrEqual(LANE_MARGIN_PX);
+                expect(clearance('b', 'c')).toBeGreaterThanOrEqual(LANE_MARGIN_PX);
+                expect(clearance('a', 'c')).toBeGreaterThanOrEqual(LANE_MARGIN_PX);
+            });
+
+            it('keeps two-line tags apart on a phone\'s card, three planes at one height flying at once', () => {
+                // A section row on a phone, and the route over the flight on every tag (24 px tall)
+                height = 248;
+                const BOTH: FlyoverOptions = { ...DAY, labelMode: 'both' };
+                const routed = (id: string, overrides: Partial<FlightInfo> = {}) => light(id, { originCity: 'Lisbon', destinationCity: 'Porto', altitudeFt: 2500, groundSpeedKt: 110, ...overrides });
+                planes.flyOver([routed('a'), routed('b', { aircraftCode: 'C208' }), routed('c')], BOTH);
+                const { out, clearance } = watch(40);
+                expect(element.querySelectorAll('.plane-flight')).toHaveLength(3);
+                expect([...out.values()].map(p => p.at)).toEqual([0, PLANE_STAGGER_MS / 1000, 2 * PLANE_STAGGER_MS / 1000]);
+                expect([...out.values()].every(p => inBand(p.y))).toBe(true);
+                expect(clearance('a', 'b')).toBeGreaterThanOrEqual(LANE_MARGIN_PX);
+                expect(clearance('b', 'c')).toBeGreaterThanOrEqual(LANE_MARGIN_PX);
+                expect(clearance('a', 'c')).toBeGreaterThanOrEqual(LANE_MARGIN_PX);
+            });
+
+            it('moves a plane whose own height would put its tag just over another\'s', () => {
+                // About 16 px higher than the first: its tag would sit a few px over the first one's
+                planes.flyOver([light('low', { altitudeFt: 2000 })], DAY);
+                const { out, clearance } = watch(40, { 1500: () => planes.flyOver([light('high', { altitudeFt: 10000 })], DAY) });
+                expect(out.get('high')!.at).toBe(1.5);
+                expect(clearance('low', 'high')).toBeGreaterThanOrEqual(LANE_MARGIN_PX);
+                // Still the higher of the two
+                expect(out.get('high')!.y).toBeLessThan(out.get('low')!.y);
             });
 
             it('flies a plane that arrives while another is crossing at once, in the next lane', () => {
@@ -506,6 +565,110 @@ describe('PlanesAnimation', () => {
                 expect((planeEls()[0] as HTMLElement).dataset.flightId).toBe('b');
             });
         });
+    });
+
+    describe('busy skies', () => {
+        // Random traffic, the same each run: every height, speed, heading and climb, one to three at a time, as a
+        // flights sensor reports them. jsdom lays nothing out: tags are 6.2 px a letter and 12 px a line.
+        let seed = 1;
+        const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+        const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)];
+        const CODES = ['A20N', 'B738', 'B77W', 'B748', 'CRJ9', 'AT76', 'C172', 'C208', 'EC35', 'E190', 'A359'];
+        const CITIES = ['London', 'Paris', 'New York', 'Lisbon', 'Frankfurt am Main', 'Rio de Janeiro', 'Tokyo'];
+        const traffic = (id: string): FlightInfo => {
+            const from = pick(CITIES), to = pick(CITIES);
+            return flight(id, {
+                label: `XX${Math.floor(rand() * 9000)}`, aircraftCode: pick(CODES),
+                originCity: from, originCode: from.slice(0, 3).toUpperCase(), destinationCity: to, destinationCode: to.slice(0, 3).toUpperCase(),
+                altitudeFt: Math.round(1000 + rand() * 39000), groundSpeedKt: Math.round(100 + rand() * 450),
+                heading: Math.round(rand() * 360), verticalSpeed: Math.round((rand() - 0.5) * 4000),
+            });
+        };
+
+        /**
+         * Fly random traffic for a few minutes on a card of this size, landing each plane when its crossing ends,
+         * and give the least space between what's drawn of any two planes at once: up or down where one is over
+         * the other, and across where they share a height.
+         */
+        function fly(W: number, H: number, options: FlyoverOptions, runs: number) {
+            const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+                if (this.classList.contains('plane-route')) return Math.round((this.textContent ?? '').length * 6.2);
+                if (this.classList.contains('plane-label')) {
+                    const lines = this.children.length ? [...this.children].map(c => c.textContent ?? '') : [this.textContent ?? ''];
+                    return Math.round(Math.max(...lines.map(l => l.length)) * 6.2);
+                }
+                return W;
+            });
+            const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+                return this.classList.contains('plane-label') ? 12 * Math.max(1, this.children.length) : H;
+            });
+            let across = Infinity, upDown = Infinity, flown = 0;
+            type Way = { at: number; x0: number; y0: number; x1: number; y1: number; duration: number; plane: number; height: number; mid: number; tag: number; tagH: number; land: () => void };
+            // One clock for every run: a plane still up when the next run starts keeps its place
+            const ways = new Map<Element, Way>();
+            let clock = 0;
+            for (let run = 0; run < runs; run++) {
+                seed = 7919 * (run + 1) + W + H;
+                const arrivals: Array<[number, FlightInfo[]]> = [];
+                for (let t = 0, n = 0; t < 150; t += 2 + rand() * 12) arrivals.push([clock + t, Array.from({ length: 1 + Math.floor(rand() * 3) }, () => traffic(`r${run}-${n++}`))]);
+                for (const end = clock + 200; clock <= end; clock = Math.round((clock + 0.1) * 10) / 10) {
+                    const t = clock;
+                    while (arrivals.length && arrivals[0][0] <= t) planes.flyOver(arrivals.shift()![1], options);
+                    planeEls().forEach(el => {
+                        if (ways.has(el)) return;
+                        const plane = el as HTMLElement;
+                        const start = gsap().set.mock.calls.find(c => c[0] === plane)![1] as { x: number; y: number };
+                        const tl = [...gsap().timeline.mock.results].map(r => r.value as { to: ReturnType<typeof vi.fn>; vars: { onComplete: () => void }; time: () => number })
+                            .find(line => line.to.mock.calls[0]?.[0] === plane)!;
+                        const to = tl.to.mock.calls[0][1] as { x: number; y: number; duration: number };
+                        const drawing = aircraftDrawing(plane.dataset.family as AircraftFamily);
+                        const w = parseFloat(plane.style.width);
+                        const label = plane.querySelector('.plane-label') as HTMLElement | null;
+                        ways.set(el, {
+                            // When it set out, by its own timeline
+                            at: t - tl.time(), x0: start.x, y0: start.y, x1: to.x, y1: to.y, duration: to.duration,
+                            plane: w, height: w * drawing.aspect, mid: w * drawing.aspect * drawing.midTop / 100,
+                            tag: label ? label.offsetWidth : 0, tagH: label ? label.offsetHeight : 0, land: tl.vars.onComplete,
+                        });
+                        flown++;
+                    });
+                    // What's drawn over the card of each plane up now: its body and its tag, as [left, top, right, bottom]
+                    const now: number[][][] = [];
+                    ways.forEach((way, el) => {
+                        const f = (t - way.at) / way.duration;
+                        if (f > 1) { ways.delete(el); way.land(); return; }
+                        const x = way.x0 + (way.x1 - way.x0) * f, y = way.y0 + (way.y1 - way.y0) * f;
+                        const boxes = [[x, y, x + way.plane, y + way.height]];
+                        if (way.tag) boxes.push([x + way.plane + 6, y + way.mid - way.tagH / 2, x + way.plane + 6 + way.tag, y + way.mid + way.tagH / 2]);
+                        now.push(boxes.map(([l, top, r, b]) => [Math.max(0, l), top, Math.min(W, r), b]).filter(([l, , r]) => r > l));
+                    });
+                    for (let i = 0; i < now.length; i++) for (let j = i + 1; j < now.length; j++) {
+                        for (const p of now[i]) for (const q of now[j]) {
+                            const gapX = Math.max(q[0] - p[2], p[0] - q[2]);
+                            const gapY = Math.max(q[1] - p[3], p[1] - q[3]);
+                            if (gapX < 0) upDown = Math.min(upDown, gapY);
+                            if (gapY < LANE_MARGIN_PX) across = Math.min(across, gapX);
+                        }
+                    }
+                    vi.advanceTimersByTime(100);
+                }
+            }
+            width.mockRestore(); tall.mockRestore();
+            return { across, upDown, flown };
+        }
+
+        const cards: Array<[string, number, number]> = [['a phone\'s', 353, 248], ['a tall', 404, 566], ['a wide', 800, 400], ['the strip\'s', 353, 120]];
+        for (const [name, W, H] of cards) {
+            it(`never draws two planes on top of each other, nor tags within ${LANE_MARGIN_PX} px, on ${name} card`, () => {
+                for (const options of [DAY, { ...DAY, labelMode: 'both' as const }, { ...DAY, labelMode: 'route' as const, speed: 0.5 }]) {
+                    const { across, upDown, flown } = fly(W, H, options, 3);
+                    expect(flown).toBeGreaterThan(20);
+                    // One over the other: the clearance; at one height: apart across (the lanes keep 14 px, looked at every 3 px)
+                    expect(upDown).toBeGreaterThanOrEqual(LANE_MARGIN_PX - 1e-6);
+                    expect(across).toBeGreaterThan(10);
+                }
+            });
+        }
     });
 
     it(`caps the card at ${MAX_CONCURRENT_PLANES} planes at once`, () => {
