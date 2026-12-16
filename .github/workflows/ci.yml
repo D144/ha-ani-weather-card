@@ -1,11 +1,10 @@
-
 name: CI
 
 on:
   pull_request:
     branches: [dev, main]
   push:
-    branches: [dev, main, add-czech-localization]
+    branches: [dev, main]
 
 jobs:
   build:
