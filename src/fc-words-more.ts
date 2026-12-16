@@ -309,4 +309,17 @@ const CS: FcWords = {
     no_forecast: 'Tato meteorologická entita nemá předpověď',
 };
 
-export const FC_WORDS_MORE: Record<string, FcWords> = { cs: CS,es: ES, fr: FR, it: IT, nl: NL, pl: PL, pt: PT, ro: RO, nb: NB, no: NB, nn: NB, uk: UK 
+export const FC_WORDS_MORE: Record<string, FcWords> = {
+    cs: CS,
+    es: ES,
+    fr: FR,
+    it: IT,
+    nl: NL,
+    pl: PL,
+    pt: PT,
+    ro: RO,
+    nb: NB,
+    no: NB,
+    nn: NB,
+    uk: UK,
+};
