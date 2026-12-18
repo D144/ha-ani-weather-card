@@ -33,13 +33,16 @@ function homeAssistant(options: { components?: string[]; defaultEntity?: string 
         entity_id: 'weather.home', state,
         attributes: { temperature: 14, apparent_temperature: 12, temperature_unit: '°C', supported_features: options.features ?? 3 },
     });
-    const make = () => ({
+    const make = (storageDelay = 0) => ({
         states: { 'weather.home': weather() } as Record<string, any>,
         config: { components: options.components ?? ['weather', 'ai_task'], unit_system: { temperature: '°C' } },
         language: 'en',
         locale: { language: 'en', time_format: '24' },
         connection: {
             subscribeMessage: vi.fn(async (listener: Listener, message: Message) => {
+                if (message.type === 'frontend/subscribe_user_data' && storageDelay) {
+                    await new Promise(resolve => setTimeout(resolve, storageDelay));
+                }
                 const channel = message.type === 'frontend/subscribe_user_data' ? `user:${message.key}` : `forecast:${message.forecast_type}`;
                 if (!listeners.has(channel)) listeners.set(channel, new Set());
                 listeners.get(channel)!.add(listener);
@@ -154,6 +157,81 @@ describe('writing the note', () => {
         screen(hass).writer.start();
         await settle();
         expect(ha.service).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([0, 250])('reuses a fresh note across remounts with a %i ms storage delay', async delay => {
+        const ha = homeAssistant();
+        const config = { note_calendar: 'calendar.family', note_ai_task_entity: 'ai_task.example' };
+        const first = screen(ha.make(), config);
+        first.writer.start();
+        await settle();
+        first.writer.stop();
+        const saves = () => ha.ws.filter(message => message.type === 'frontend/set_user_data');
+        const initial = saves();
+
+        for (let i = 0; i < 3; i++) {
+            await vi.advanceTimersByTimeAsync(60_000);
+            const next = screen(ha.make(delay), config);
+            next.writer.start();
+            await vi.advanceTimersByTimeAsync(500);
+            expect(next.shown()?.line).toBe('Grey, again.');
+            next.writer.stop();
+        }
+        expect(ha.service).toHaveBeenCalledTimes(1);
+        expect(saves()).toEqual(initial);
+    });
+
+    it('writes once when the delayed first storage response is empty', async () => {
+        const ha = homeAssistant();
+        const { writer } = screen(ha.make(250));
+        writer.start();
+        await vi.advanceTimersByTimeAsync(249);
+        expect(ha.service).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(ha.service).toHaveBeenCalledTimes(1);
+        writer.stop();
+    });
+
+    it('ignores the previous connection answering before the current one', async () => {
+        const ha = homeAssistant();
+        const { writer, host } = screen(ha.make(100));
+        writer.start();
+        host.hass = ha.make(250);
+        writer.hassChanged();
+        await vi.advanceTimersByTimeAsync(150);
+        expect(ha.service).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(ha.service).toHaveBeenCalledTimes(1);
+        writer.stop();
+    });
+
+    it('retries a rejected storage subscription without generating a note blindly', async () => {
+        const ha = homeAssistant();
+        const hass = ha.make();
+        hass.connection.subscribeMessage.mockRejectedValueOnce(new Error('offline'));
+        const { writer, writing } = screen(hass);
+        writer.start();
+        await settle();
+        expect(writing()).toBe(false);
+        expect(ha.service).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(5 * 60_000);
+        expect(ha.service).toHaveBeenCalledTimes(1);
+        writer.stop();
+    });
+
+    it('keeps one note through frequent unrelated state updates', async () => {
+        const ha = homeAssistant();
+        const hass = ha.make();
+        const { writer } = screen(hass);
+        writer.start();
+        await settle();
+        for (let i = 0; i < 900; i++) {
+            hass.states['sensor.example'] = { state: String(i) };
+            writer.hassChanged();
+            await vi.advanceTimersByTimeAsync(1000);
+        }
+        expect(ha.service).toHaveBeenCalledTimes(1);
+        writer.stop();
     });
 
     it('waits for a screen that said it is writing, but not forever', async () => {

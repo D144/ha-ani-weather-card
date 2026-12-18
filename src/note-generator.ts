@@ -683,6 +683,8 @@ export class NoteWriter {
     private readonly id = Math.random().toString(36).slice(2);
     private forecast: ForecastEntry[] | null = null;
     private forecastType: ForecastType | null = null;
+    /** Until the first reply, we don't know whether there's a fresh note or another screen's claim. */
+    private storage: 'waiting' | 'ready' | 'failed' = 'waiting';
     private stored: StoredNote | null = null;
     /** The forecast has answered, or won't: a note written before then would know only now */
     private forecastSettled = false;
@@ -747,10 +749,19 @@ export class NoteWriter {
         this.events = [];
         this.calendarRead = 0;
 
-        this.subscriptions.push(hass.connection.subscribeMessage<{ value?: StoredNote | null }>(message => {
+        // Unsubscribing can finish after a new connection has already started.
+        const subscriptions = this.subscriptions;
+        subscriptions.push(hass.connection.subscribeMessage<{ value?: StoredNote | null }>(message => {
+            if (subscriptions !== this.subscriptions) return;
+            this.storage = 'ready';
             this.stored = message?.value && typeof message.value === 'object' ? message.value : null;
             this.check();
-        }, { type: 'frontend/subscribe_user_data', key: target }).catch(() => this.check()));
+        }, { type: 'frontend/subscribe_user_data', key: target }).catch(() => {
+            if (subscriptions !== this.subscriptions) return;
+            this.storage = 'failed';
+            this.warnOnce('storage', 'could not read the saved note, retrying on the next check');
+            this.check();
+        }));
 
         // The forecast comes through the page's one subscription per entity (forecast-data.ts)
         const type = forecastTypeFor(hass.states[config.entity]);
@@ -782,6 +793,11 @@ export class NoteWriter {
             void this.readCalendar();
         }
         this.timer = setInterval(() => {
+            if (this.storage !== 'ready') {
+                this.unsubscribe();
+                this.connect();
+                return;
+            }
             if (calendars.length && this.host.noteVisible && Date.now() - this.calendarRead >= CALENDAR_REFRESH_MS) void this.readCalendar();
             this.check();
         }, CHECK_MS);
@@ -881,10 +897,10 @@ export class NoteWriter {
         const backingOff = now - this.failedAt < RETRY_MS;
         const writingHere = NoteWriter.writing.has(key);
         const claim = stored?.claim && stored.claim.by !== this.id && now - stored.claim.at < CLAIM_MS ? stored.claim : null;
-        const settled = this.forecastSettled && this.calendarSettled;
+        const settled = this.storage === 'ready' && this.forecastSettled && this.calendarSettled;
         const canWrite = !fresh && visible && hasAiTask && settled && !backingOff && !writingHere && !claim;
         // Not while the AI Task isn't set up: its retries would blink a placeholder every ten minutes
-        const coming = !fresh && hasAiTask && !this.unconfigured
+        const coming = this.storage !== 'failed' && !fresh && hasAiTask && !this.unconfigured
             && (canWrite || writingHere || !!claim || (visible && !settled && !backingOff));
 
         // Show the stored note first, then switch the placeholder: a card
@@ -966,6 +982,7 @@ export class NoteWriter {
     }
 
     private unsubscribe(): void {
+        this.storage = 'waiting';
         this.stopForecast?.();
         this.stopForecast = undefined;
         clearInterval(this.timer);
