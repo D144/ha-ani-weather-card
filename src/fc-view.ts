@@ -347,6 +347,8 @@ const rectOf = (el: Element): Rect => { const r = el.getBoundingClientRect(); re
 const frame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
 
 interface Overlay {
+    /** What the card showed when the view was built: its reading, sky phase and forecast */
+    shows: unknown[];
     hostEl: HTMLElement;
     dialog: HTMLDialogElement;
     scrim: HTMLElement;
@@ -383,7 +385,11 @@ export function prepareView(host: ForecastHost, state: Omit<ViewState, 'model'>)
     const { T } = target();
     const key = `${T.w}x${T.h}|${host.config().entity}|${host.hass()?.locale?.language}`;
     const old = overlays.get(small);
-    if (old && old.key === key && old.card.isConnected) return old;
+    // Built on what the card showed then: a new reading, sky phase or forecast, and it's built again
+    const cfg = host.config();
+    const f = host.forecast();
+    const shows = [host.hass()?.states[cfg.entity ?? ''], host.phase(), f.hourly?.[0]?.datetime, f.hourly?.length, f.daily?.[0]?.datetime];
+    if (old && old.key === key && old.card.isConnected && (old.dialog.open || old.shows.every((x, i) => x === shows[i]))) return old;
     old?.hostEl.remove();
     const hostEl = document.createElement('div');
     hostEl.className = 'awc-view-host';
@@ -398,7 +404,6 @@ export function prepareView(host: ForecastHost, state: Omit<ViewState, 'model'>)
     card.surface = 'view';
     card.style.cssText = `left:${T.x}px;top:${T.y}px;width:${T.w}px;height:${T.h}px`;
     (card as unknown as { awcViewSpec: unknown }).awcViewSpec = { pitch: (small.querySelector('.fc-hourly') as HTMLElement | null) ? parseFloat((small.querySelector('.fc-hourly') as HTMLElement).style.getPropertyValue('--fc-pitch')) : undefined, chipsLevel: state.chipsLevel, metric: state.metric };
-    const cfg = host.config();
     // modal_palette: the view in the sky's colours over a card in the theme's, or the other way round
     const palette = cfg.modal_palette === 'default' || cfg.modal_palette === 'theme' ? cfg.modal_palette : cfg.color_palette;
     card.setConfig!({ ...cfg, color_palette: palette, tap_action: { action: 'none' }, hold_action: undefined, double_tap_action: undefined, show_forecast: true, show_clock: true, show_attributes: true, compact: false, layout: 'default', show_note: false, note_entity: undefined });
@@ -407,7 +412,7 @@ export function prepareView(host: ForecastHost, state: Omit<ViewState, 'model'>)
     // Hidden until it opens: laid out, its sky drawn, its weather run in for a moment, then paused
     const paused = card as unknown as { wasManuallyPaused: boolean; setAnimationsPaused(p: boolean): void };
     setTimeout(() => { if (!dialog.open && card.isConnected) { paused.wasManuallyPaused = true; paused.setAnimationsPaused(true); } }, 1500);
-    const o: Overlay = { hostEl, dialog, scrim, sheet, card, key };
+    const o: Overlay = { hostEl, dialog, scrim, sheet, card, key, shows };
     overlays.set(small, o);
     return o;
 }
@@ -487,7 +492,11 @@ async function grow(host: ForecastHost, o: Overlay, state: ViewState): Promise<v
         groot.append(c);
         return c;
     };
-    const cloudClone = theme || still ? null : clone('.clouds-container', 'fv-clouds');
+    // Only clouds that are seen, and only into a view in the card's own palette: a layer the slide warmed for a
+    // press is unseen, and a theme's clouds aren't the sky's
+    const sClouds = small.querySelector('.clouds-container') as HTMLElement | null;
+    const carried = !theme && !still && !small.classList.contains('theme-colors') && !!sClouds && getComputedStyle(sClouds).opacity !== '0';
+    const cloudClone = carried ? clone('.clouds-container', 'fv-clouds') : null;
     const carry = still ? null : clone('.weather-attributes', 'fv-carry');
     if (gClouds && cloudClone) { gClouds.getAnimations?.().forEach(a => a.cancel()); gClouds.style.opacity = '0'; }
     const shown = (e: HTMLElement | null): e is HTMLElement => !!e && !!e.getClientRects().length && getComputedStyle(e).display !== 'none';
