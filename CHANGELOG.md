@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The AI weather note waits for the saved note before requesting another one when a card opens or reconnects ([#60](https://github.com/alexsto1an/ha-ani-weather-card/issues/60)).
+
 ## [1.6.1] - 2026-12-12
 
 ### Added
