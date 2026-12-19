@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The season's lights follow the hour you drag to.** Dragged into the evening, a card's string of lights comes on with its sky, and goes out at an hour by day; the forecast card's and the sun tracker's go with it ([#58](https://github.com/alexsto1an/ha-ani-weather-card/issues/58)).
+- **The dev card catches an old copy of any of the card's files.** The planes, the forecast, the note writer, the seasons, WebGL rain and snow, the editors and the dev card are files of their own, and an old one beside a new card draws as it always did: planes from before 1.6.0, say, fly on top of each other. Each now says its version, Checks names any that isn't the card's, and **Copy a report** lists each file with its version.
 
 ### Fixed
 
@@ -22,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A note for another place.** A card with its own `latitude`, `longitude` or `time_zone` keeps a note of its own. It shared one with a card on the same weather entity at home, and under a clear sky, which is day at one and night at the other, each kept rewriting it.
 - **The sun tracker's seasonal lights after a page load.** With `seasonal` on, the lights could be missing until the tracker next drew itself, up to a minute later, and again after leaving the view and coming back ([#58](https://github.com/alexsto1an/ha-ani-weather-card/issues/58)).
 - **Plane tags ran together.** Two planes flying one just above the other could pass with their tags a few pixels apart, so a line of one tag read as part of the other. Planes now keep a clear space between them, tags included ([#48](https://github.com/alexsto1an/ha-ani-weather-card/issues/48)).
+- **The card added twice could load the other copy's files.** With two resources for the card, a manual install's and the Marketplace's say, the planes, the forecast and the card's other files came from beside whichever resource was listed first, which could be an older copy than the one drawing the cards. They now come from beside the copy that runs.
 
 ## [1.6.1] - 2026-12-12
 

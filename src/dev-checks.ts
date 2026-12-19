@@ -45,6 +45,8 @@ export interface Seen {
     ticking: boolean | null;
     /** The other bundles' loads (bundles.ts) */
     files: Readonly<Record<string, 'loading' | 'ready' | 'failed'>>;
+    /** The version each of them said as it ran, by file name: none from a copy older than the bundles saying it */
+    fileVersions: Readonly<Record<string, string>>;
     /** How many addresses the main bundle was loaded from */
     mainScripts: number;
     versions: { card?: string; dev: string };
@@ -152,6 +154,19 @@ function files(seen: Seen): Check {
     // A main bundle from before it said its version: older than this dev card's
     if (!card) lines.push(`animated-weather-card.js is an older copy than the dev card's file (${dev}), from a cache. Reload the page; in the Companion app, reset the frontend cache.`);
     if (card && card !== dev) lines.push(`The card is ${card} and the dev card's file ${dev}: one of them is an old copy from a cache. Reload the page; in the Companion app, reset the frontend cache.`);
+    // Each other file the card loaded, against the card's own version. It draws as it always did, an old one too:
+    // the planes of a copy from before their lanes fly on top of each other with nothing to say why. The dev card's
+    // own file is compared above. One that says no version is from before the files said it: older than the card
+    // only where the card is the dev card's version, since an old card's own files say none either.
+    const mine = card ?? dev;
+    const fix = 'Reload the page; in the Companion app, reset the frontend cache. On a manual install, copy every file of the release, not only animated-weather-card.js.';
+    for (const [name, state] of Object.entries(seen.files)) {
+        if (state !== 'ready' || name === 'animated-weather-card-dev') continue;
+        const said = seen.fileVersions[name];
+        const what = FILES[name] ?? 'part of the card';
+        if (!said && card === dev) lines.push(`${name}.js (${what}) is an older copy than the card (${mine}), from a cache or left beside it by an earlier install. ${fix}`);
+        else if (said && said !== mine) lines.push(`${name}.js (${what}) is ${said} and the card ${mine}: one of them is an old copy, from a cache or an earlier install. ${fix}`);
+    }
     if (lines.length) return { id: 'files', title: 'Files', level: 'look', lines };
     const loaded = Object.entries(seen.files).filter(([, s]) => s === 'ready').map(([n]) => n.replace('animated-weather-card-', ''));
     return { id: 'files', title: 'Files', level: 'fine', lines: [`Version ${card ?? dev}${loaded.length ? `, with ${list(loaded)} loaded` : ''}.`] };
@@ -276,6 +291,16 @@ export function optionsLine(config: Readonly<Record<string, unknown>>): string {
     }).join(', ');
 }
 
+/** The other files the page loaded, each with the version it said or how its load stands: "planes 1.7.0, note failed" */
+function otherFiles(seen: Seen): string {
+    const files = Object.entries(seen.files).map(([name, state]) => {
+        const short = name.replace('animated-weather-card-', '');
+        if (state !== 'ready') return `${short} ${state}`;
+        return `${short} ${seen.fileVersions[name] ?? '(no version)'}`;
+    });
+    return files.length ? files.join(', ') : 'none loaded';
+}
+
 /**
  * What to paste into an issue: the versions, the browser, each card's kind and options, and what the checks found.
  * No entity ids, names, coordinates, calendars or note text.
@@ -290,6 +315,7 @@ export function reportText(seen: Seen, env: { userAgent: string; viewport: strin
     const ids = [...new Set(seen.cards.flatMap(c => [...entitiesNamed(c.config)]))].sort((a, b) => b.length - a.length);
     return [
         `Animated Weather Card ${seen.versions.card ?? '?'} (dev card ${seen.versions.dev}), Home Assistant ${seen.haVersion ?? '?'}`,
+        `Other files: ${otherFiles(seen)}`,
         `Browser: ${env.userAgent}`,
         `Viewport: ${env.viewport}, language ${env.language}`,
         `Page: ${seen.page.hidden ? 'hidden' : 'visible'}, ${seen.page.focused ? 'in front' : 'not in front'}, reduced motion ${seen.page.reduced ? 'on' : 'off'}`,

@@ -11,6 +11,7 @@ const seen = (over: Partial<Seen> = {}): Seen => ({
     page: { hidden: false, focused: true, reduced: false },
     ticking: true,
     files: {},
+    fileVersions: {},
     mainScripts: 1,
     versions: { card: '1.6.0', dev: '1.6.0' },
     webgl2: true,
@@ -70,7 +71,35 @@ describe('the dev card\'s checks', () => {
         expect(check.lines[0]).toMatch(/loaded 2 times.*Remove one of the resources/);
         expect(check.lines[1]).toBe('animated-weather-card-forecast.js (the forecast and the clock) didn\'t load. On a manual install it has to sit next to animated-weather-card.js.');
         expect(check.lines[2]).toMatch(/The card is 1\.5\.0 and the dev card's file 1\.6\.0/);
-        expect(find(seen({ files: { 'animated-weather-card-forecast': 'ready', 'animated-weather-card-planes': 'ready' } }), 'files')!.lines).toEqual(['Version 1.6.0, with forecast and planes loaded.']);
+        expect(find(seen({ files: { 'animated-weather-card-forecast': 'ready', 'animated-weather-card-planes': 'ready' },
+            fileVersions: { 'animated-weather-card-forecast': '1.6.0', 'animated-weather-card-planes': '1.6.0' } }), 'files')!.lines).toEqual(['Version 1.6.0, with forecast and planes loaded.']);
+    });
+
+    it('catch an old copy of another file beside the card', () => {
+        const files = {
+            'animated-weather-card-planes': 'ready', 'animated-weather-card-seasons': 'ready', 'animated-weather-card-forecast': 'ready',
+            'animated-weather-card-note': 'loading', 'animated-weather-card-dev': 'ready',
+        } as const;
+        // The planes from before the files said their version, the seasons from another, the forecast the card's own;
+        // a file still loading has said nothing yet, and the dev card's own file is compared with the card already
+        const fileVersions = { 'animated-weather-card-seasons': '1.5.0', 'animated-weather-card-forecast': '1.6.0', 'animated-weather-card-dev': '1.6.0' };
+        const check = find(seen({ files, fileVersions }), 'files')!;
+        expect(check.level).toBe('look');
+        expect(check.lines).toEqual([
+            'animated-weather-card-planes.js (the planes) is an older copy than the card (1.6.0), from a cache or left beside it by an earlier install. Reload the page; in the Companion app, reset the frontend cache. On a manual install, copy every file of the release, not only animated-weather-card.js.',
+            'animated-weather-card-seasons.js (the seasons) is 1.5.0 and the card 1.6.0: one of them is an old copy, from a cache or an earlier install. Reload the page; in the Companion app, reset the frontend cache. On a manual install, copy every file of the release, not only animated-weather-card.js.',
+        ]);
+        // With no version from the card itself, against the dev card's
+        const old = find(seen({ files: { 'animated-weather-card-planes': 'ready' }, fileVersions: { 'animated-weather-card-planes': '1.6.0' }, versions: { dev: '1.6.0' } }), 'files')!;
+        expect(old.lines).toHaveLength(1);
+        expect(old.lines[0]).toMatch(/^animated-weather-card\.js is an older copy/);
+        // An old card's own files say no version either: only the card against the dev card is said
+        const stale = find(seen({ files: { 'animated-weather-card-planes': 'ready' }, versions: { card: '1.6.0', dev: '1.7.0' } }), 'files')!;
+        expect(stale.lines).toHaveLength(1);
+        expect(stale.lines[0]).toMatch(/^The card is 1\.6\.0 and the dev card's file 1\.7\.0/);
+        // One that says a version other than the card's is said whatever the dev card's
+        expect(find(seen({ files: { 'animated-weather-card-planes': 'ready' }, fileVersions: { 'animated-weather-card-planes': '1.7.0' }, versions: { card: '1.6.0', dev: '1.7.0' } }), 'files')!.lines[1])
+            .toMatch(/^animated-weather-card-planes\.js \(the planes\) is 1\.7\.0 and the card 1\.6\.0/);
     });
 
     it('catch an entity that\'s gone or not reporting, by card', () => {
@@ -123,9 +152,13 @@ describe('the dev card\'s checks', () => {
     it('write a report with the options that identify no one, and no entity, name or place', () => {
         expect(optionsLine({ type: 'custom:animated-weather-card', entity: 'weather.home', name: 'Home', latitude: 44.6, show_forecast: true, plane_speed: 0.5, layout: 'nightstand', note_calendar: ['calendar.family'] }))
             .toBe('type: custom:animated-weather-card, entity: set, name: set, latitude: set, show_forecast: true, plane_speed: 0.5, layout: nightstand, note_calendar: set');
-        const s = seen({ cards: [card({ config: { entity: 'weather.gone', uv_entity: 'sensor.my_uv', name: 'Snagov' }, fc: 'none', note: 'line' }), card({ config: { entity: 'weather.other' } })], states: {} });
+        const s = seen({ cards: [card({ config: { entity: 'weather.gone', uv_entity: 'sensor.my_uv', name: 'Snagov' }, fc: 'none', note: 'line' }), card({ config: { entity: 'weather.other' } })], states: {},
+            files: { 'animated-weather-card-forecast': 'ready', 'animated-weather-card-planes': 'ready', 'animated-weather-card-note': 'failed' },
+            fileVersions: { 'animated-weather-card-forecast': '1.6.0' } });
         const report = reportText(s, { userAgent: 'TestBrowser/1', viewport: '400 × 800 at 2x', language: 'en' });
         expect(report).toContain('Animated Weather Card 1.6.0 (dev card 1.6.0), Home Assistant 2026.12.0');
+        expect(report).toContain('Other files: forecast 1.6.0, planes (no version), note failed');
+        expect(reportText(seen(), { userAgent: 'TestBrowser/1', viewport: '400 × 800 at 2x', language: 'en' })).toContain('Other files: none loaded');
         expect(report).toContain('Browser: TestBrowser/1');
         expect(report).toContain('- Weather card 1: moving, forecast none, note line | entity: set, uv_entity: set, name: set');
         expect(report).toContain('[LOOK] Weather and sun entities');

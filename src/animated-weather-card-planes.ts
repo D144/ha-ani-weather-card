@@ -7,5 +7,8 @@
 // don't share a module scope).
 
 import { PlanesAnimation } from './planes-animation';
+import { sayVersion } from './bundles';
+
+sayVersion('animated-weather-card-planes');
 
 window.AnimatedWeatherCardPlanes = PlanesAnimation;

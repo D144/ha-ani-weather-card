@@ -4,6 +4,9 @@ import { WebGLRain } from './rain-webgl';
 import type { FrozenOptions } from './frozen-webgl';
 import type { RainOptions } from './rain-webgl';
 import type { RainKind } from './types';
+import { sayVersion } from './bundles';
+
+sayVersion('animated-weather-card-webgl');
 
 const webgl = {
     rain(card: HTMLElement, layer: Element, options: RainOptions, color: string, kind: RainKind, count: number, fallback: () => void) {

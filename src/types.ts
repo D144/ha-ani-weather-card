@@ -660,6 +660,8 @@ declare global {
         AnimatedWeatherCardVersion?: string;
         /** How each of the other bundles' loads stands, by file name (bundles.ts), for the dev card's checks */
         AnimatedWeatherCardFiles?: Record<string, 'loading' | 'ready' | 'failed'>;
+        /** The version each of the other bundles said as it ran, by file name (bundles.ts, sayVersion); none from before they said it */
+        AnimatedWeatherCardFileVersions?: Record<string, string>;
         loadCardHelpers?: () => Promise<{
             createCardElement: (config: Record<string, any>) => HTMLElement;
             createConfigElement: (type: string) => HTMLElement;

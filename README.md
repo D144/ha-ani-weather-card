@@ -1126,7 +1126,7 @@ Other languages show English for those words. The strings live in [`src/localize
 The resource isn't loaded. Check **Settings → Dashboards → Resources**, then reload the page. In the Companion app, reset the frontend cache from the app's settings.
 
 **Still the old version after an update**
-Your browser is using a cached copy. For a manual install, raise the `?v=` number in the resource URL. In both cases, reload the page.
+Your browser is using a cached copy. For a manual install, raise the `?v=` number in the resource URL, and copy every file of the release, not only `animated-weather-card.js`: the planes, the forecast and the rest are files of their own, and an old one beside a new card draws as it always did. In both cases, reload the page. The [dev card](#the-dev-card)'s **Checks** names any of the card's files that isn't the card's version.
 
 **"name has already been used" in the browser console**
 The card is loaded twice, usually once from the Marketplace (`/local/community/`) and once from a manual install (`/local/`). Remove one of the resources.
@@ -1199,7 +1199,7 @@ The dev card drives every Animated Weather card on its dashboard: they read its 
 - **Season** shows Christmas, the New Year, Halloween, the meteor showers, a national day's fireworks, sky lanterns, fireflies or the aurora on every card it drives, whatever the date and whatever the card's own `seasonal` says, and where there's something to send, adds a button that does it at once: the sleigh, the witch, a volley, a shooting star, a lantern. **Calendar** leaves each card its own.
 - **Live** gives the cards your own weather back. The tests' planes, the checks and **Pause all** work on both.
 - **Tests:** **Fly a plane** sends one across every weather card; **Three at one height** sends three that have to keep clear of each other; **Tour the weather** shows each condition for four seconds until you stop it; and with a season picked, a button sends what it flies or fires.
-- **Checks** looks at the page for what usually goes wrong and names the card each finding is about: a card that's still and why (reduced motion, a hidden tab, off screen, `animate` off), or one that should be moving and isn't; the card loaded twice, a file that didn't load, an old copy in a cache; an entity that isn't in Home Assistant or isn't reporting; a forecast with no hourly row and whether that's the entity or the card's height; a note with no AI Task, no entity or no room; and whether the browser has WebGL 2. **Copy a report** puts the versions, the browser, each card's options and the findings on the clipboard for an issue, with no entity names, places or notes in it.
+- **Checks** looks at the page for what usually goes wrong and names the card each finding is about: a card that's still and why (reduced motion, a hidden tab, off screen, `animate` off), or one that should be moving and isn't; the card loaded twice, a file that didn't load, an old copy of the card or of one of its files, from a cache or an earlier install; an entity that isn't in Home Assistant or isn't reporting; a forecast with no hourly row and whether that's the entity or the card's height; a note with no AI Task, no entity or no room; and whether the browser has WebGL 2. **Copy a report** puts the versions (the card's and each of its files'), the browser, each card's options and the findings on the clipboard for an issue, with no entity names, places or notes in it.
 
 Each section folds, and says what it's set to while it's closed. The ones you leave open stay open in this browser.
 
