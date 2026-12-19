@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '../../src/sun-tracker-card';
 import type { LightsHost } from '../../src/seasons';
+import { sendHour } from '../../src/hour-link';
 
 type Tracker = HTMLElement & { setConfig(config: object): void; hass: unknown };
 type Views = { AnimatedWeatherCardSeasons?: unknown };
@@ -113,6 +114,18 @@ describe('the sun tracker\'s seasonal lights', () => {
         const host = FakeLights.made[0].host;
         expect(last()).toBe('halloween');
         expect([host.multi(), host.theme(), host.still()]).toEqual([true, true, true]);
+    });
+
+    it('lights them by the hour another card is dragged to, and by its own again when that card is home', () => {
+        const tracker = mount({ seasonal: 'christmas' });
+        const other = document.createElement('div');
+        const at = new Date('2026-12-10T20:00:00Z').getTime();
+        sendHour({ source: other, entity: 'weather.home', sun: 'sun.sun', at, temperature: null, sky: null, phase: 'night' });
+        expect(frame(tracker).dataset.awcPhase).toBe('night');
+        sendHour({ source: other, entity: 'weather.home', sun: 'sun.elsewhere', at, temperature: null, sky: null, phase: 'day' });
+        expect(frame(tracker).dataset.awcPhase).toBe('night');
+        sendHour({ source: other, entity: 'weather.home', sun: 'sun.sun', at: null, temperature: null, sky: null });
+        expect(frame(tracker).hasAttribute('data-awc-phase')).toBe(false);
     });
 
     it('has none on the compact tracker, and takes them down when the season is turned off', () => {

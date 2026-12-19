@@ -373,8 +373,26 @@ export function attachSlide(o: SlideOptions): Slide {
         pxs = pxPerSlot();
         void prewarm();
     }
+    /**
+     * The sky's phase at the hour under the needle, as the card names its own (data-phase): what's lit by the hour, the
+     * season's lights, reads data-awc-phase before the card's own. None at now, and none on a slide that steps by days
+     */
+    let phaseSlot = -1, phaseAt: SkyPhase | null = null;
+    function markPhase(clear = false) {
+        const k = clear || tl.unit !== 'hour' ? 0 : Math.round(slotsAt(state.offset));
+        if (k === phaseSlot) return;
+        phaseSlot = k;
+        phaseAt = null;
+        if (k > 0) {
+            const { elevation, rising } = sun(new Date(tl.slots[Math.min(tl.length - 1, k)].at.getTime() + tl.slotMs / 2));
+            phaseAt = elevation < -6 ? 'night' : elevation < 6 ? (rising ? 'dawn' : 'dusk') : 'day';
+        }
+        if (phaseAt) root.dataset.awcPhase = phaseAt;
+        else delete root.dataset.awcPhase;
+    }
     function write() {
         if (!vis) return;
+        markPhase();
         skyCss = {};
         for (const k of SKY_KEYS) {
             skyCss[k] = cssOf(vis.sky[k]);
@@ -443,7 +461,7 @@ export function attachSlide(o: SlideOptions): Slide {
         linked = true;
         sendHour({
             source: host.element, ...link, at: cardNow() + h * tl.slotMs, temperature: temperatureAt(h), unit: temperatureUnit(),
-            sky: host.config().color_palette === 'theme' ? null : skyCss, weather: weatherShown(), amounts: shownAmounts,
+            sky: host.config().color_palette === 'theme' ? null : skyCss, weather: weatherShown(), amounts: shownAmounts, phase: phaseAt,
         });
     }
     function emitHome() {
@@ -511,6 +529,7 @@ export function attachSlide(o: SlideOptions): Slide {
         vis = null;
         home = null;
         skyCss = null;
+        markPhase(true);
         showAmounts(null);
         groupOpacity(null);
         clearTimeout(state.idleTimer);

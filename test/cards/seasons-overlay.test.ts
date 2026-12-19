@@ -70,7 +70,9 @@ describe('the seasons\' drawings', () => {
         expect(css).toContain(LIGHT_COLOR);
         for (const old of ['#ff6a5c', '#62d98c', '#6cb6ff']) expect(css).not.toContain(old);
         // Unlit by day, and still on a still card
-        expect(css).toContain('.animated-weather-card[data-phase="day"] .awc-lit { display: none; }');
+        expect(css).toContain('.animated-weather-card:is([data-phase="day"]:not([data-awc-phase]), [data-awc-phase="day"]) .awc-lit { display: none; }');
+        // By the hour a card is dragged to, before the card's own: no rule is left on the card's phase alone
+        expect(css).not.toMatch(/\[data-phase="[a-z]+"\] \.awc-(lit|glass|wire|bulb)/);
         expect(css).toMatch(/\.awc-seasons\[data-still\] \.awc-swag, [^{]*\{ animation: none; \}/);
     });
 

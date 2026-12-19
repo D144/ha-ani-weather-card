@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The forecast view in colours of its own** (`modal_palette`; Modal colors in the editors of the weather card and the forecast card). The view that opens on tap takes the card's colours unless you say otherwise: `default` gives it the sky under a card in your theme's colours, and `theme` the other way round ([#57](https://github.com/alexsto1an/ha-ani-weather-card/issues/57), [#63](https://github.com/alexsto1an/ha-ani-weather-card/issues/63)).
 
+### Changed
+
+- **The season's lights follow the hour you drag to.** Dragged into the evening, a card's string of lights comes on with its sky, and goes out at an hour by day; the forecast card's and the sun tracker's go with it ([#58](https://github.com/alexsto1an/ha-ani-weather-card/issues/58)).
+
 ### Fixed
 
 - The AI weather note waits for the saved note before requesting another one when a card opens or reconnects ([#60](https://github.com/alexsto1an/ha-ani-weather-card/issues/60)).

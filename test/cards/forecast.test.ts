@@ -1400,12 +1400,17 @@ describe('one needle across the page', () => {
         // The hour's own temperature, an hour on
         expect(last.temperature).toBeCloseTo(20.7, 5);
         expect(last.sky && Object.keys(last.sky).sort()).toEqual(['bottom', 'glow', 'mid', 'scrim', 'top']);
+        // The sky's phase at that hour, on the card for what's lit by the hour, and sent with the needle
+        const root = card.querySelector('.animated-weather-card') as HTMLElement;
+        expect(['day', 'dawn', 'dusk', 'night']).toContain(root.dataset.awcPhase);
+        expect(last.phase).toBe(root.dataset.awcPhase);
         slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
         // The spring home takes about half a second, and many more frames on a busy machine
         await until(() => heard[heard.length - 1].at === null);
         await settle();
         expect(heard[heard.length - 1].at).toBeNull();
         expect(heard.filter(l => l.at === null)).toHaveLength(1);
+        expect(root.hasAttribute('data-awc-phase')).toBe(false);
     });
 
 

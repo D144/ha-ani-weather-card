@@ -1417,6 +1417,9 @@ class AnimatedSunTrackerCard extends HTMLElement implements DevCard {
             if (link.sun !== this.config.sun_entity || (link.at === null && !this._link)) return;
             this._link = link.at === null ? null : link;
             // Now again: the sky dissolves back as it always does
+            // The season's lights are lit by the needle's hour, as the card's that sent it
+            const lights = this._shadow.querySelector('.st-lights') as HTMLElement | null;
+            if (lights) { if (link.at !== null && link.phase) lights.dataset.awcPhase = link.phase; else delete lights.dataset.awcPhase; }
             if (!this._link) { this._shadow.querySelector('.st-card')?.classList.remove('following'); this._render(); return; }
         }
         const card = this._shadow.querySelector('.st-card') as HTMLElement | null;
