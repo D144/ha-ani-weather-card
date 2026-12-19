@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-20
+
 ### Added
 
 - **Czech translations.** Thanks to MorgRing ([#59](https://github.com/alexsto1an/ha-ani-weather-card/pull/59)).
@@ -19,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The AI weather note waits for the saved note before requesting another one when a card opens or reconnects ([#60](https://github.com/alexsto1an/ha-ani-weather-card/issues/60)).
+- The AI weather note waits for the saved note before requesting another one when a card opens or reconnects ([#60](https://github.com/alexsto1an/ha-ani-weather-card/issues/60)). Thanks to D144 ([#61](https://github.com/alexsto1an/ha-ani-weather-card/pull/61)).
 - **A note for another place.** A card with its own `latitude`, `longitude` or `time_zone` keeps a note of its own. It shared one with a card on the same weather entity at home, and under a clear sky, which is day at one and night at the other, each kept rewriting it.
 - **The sun tracker's seasonal lights after a page load.** With `seasonal` on, the lights could be missing until the tracker next drew itself, up to a minute later, and again after leaving the view and coming back ([#58](https://github.com/alexsto1an/ha-ani-weather-card/issues/58)).
 - **Plane tags ran together.** Two planes flying one just above the other could pass with their tags a few pixels apart, so a line of one tag read as part of the other. Planes now keep a clear space between them, tags included ([#48](https://github.com/alexsto1an/ha-ani-weather-card/issues/48)).
@@ -295,7 +297,8 @@ The first public release: two cards for Home Assistant, the Animated Weather Car
 - **Try it first.** A [live demo](https://alexsto1an.github.io/ha-ani-weather-card/) runs the real card in your browser, on sample data or your own weather, and a [setup guide](https://alexsto1an.github.io/ha-ani-weather-card/setup/) walks through every step.
 - **Developer mode.** `dev_mode: true` shows sample weather with a panel for every condition, time of day and layer, and a Fly a plane button. Only a card in dev mode logs to the console.
 
-[Unreleased]: https://github.com/alexsto1an/ha-ani-weather-card/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/alexsto1an/ha-ani-weather-card/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/alexsto1an/ha-ani-weather-card/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/alexsto1an/ha-ani-weather-card/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/alexsto1an/ha-ani-weather-card/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/alexsto1an/ha-ani-weather-card/compare/v1.4.1...v1.5.0
