@@ -399,7 +399,9 @@ export function prepareView(host: ForecastHost, state: Omit<ViewState, 'model'>)
     card.style.cssText = `left:${T.x}px;top:${T.y}px;width:${T.w}px;height:${T.h}px`;
     (card as unknown as { awcViewSpec: unknown }).awcViewSpec = { pitch: (small.querySelector('.fc-hourly') as HTMLElement | null) ? parseFloat((small.querySelector('.fc-hourly') as HTMLElement).style.getPropertyValue('--fc-pitch')) : undefined, chipsLevel: state.chipsLevel, metric: state.metric };
     const cfg = host.config();
-    card.setConfig!({ ...cfg, tap_action: { action: 'none' }, hold_action: undefined, double_tap_action: undefined, show_forecast: true, show_clock: true, show_attributes: true, compact: false, layout: 'default', show_note: false, note_entity: undefined });
+    // modal_palette: the view in the sky's colours over a card in the theme's, or the other way round
+    const palette = cfg.modal_palette === 'default' || cfg.modal_palette === 'theme' ? cfg.modal_palette : cfg.color_palette;
+    card.setConfig!({ ...cfg, color_palette: palette, tap_action: { action: 'none' }, hold_action: undefined, double_tap_action: undefined, show_forecast: true, show_clock: true, show_attributes: true, compact: false, layout: 'default', show_note: false, note_entity: undefined });
     card.hass = host.hass();
     sheet.append(card);
     // Hidden until it opens: laid out, its sky drawn, its weather run in for a moment, then paused
@@ -454,8 +456,9 @@ async function grow(host: ForecastHost, o: Overlay, state: ViewState): Promise<v
     const NAMES: Array<[string, string]> = [['place', '.location'], ['temp', '.temperature'], ['cond', '.awc-desc-row, .weather-desc'], ['line', '.awc-line'], ['row', '.fc-hourly'], ['chips', '.fc-chips']];
     let S = rectOf(small);
     const pairs: Array<{ a: Rect | null; b: Rect; el: HTMLElement; src: HTMLElement | null; k: number }> = [];
-    const mid = getComputedStyle(small).getPropertyValue('--awc-sky-mid').trim() || '#33475f';
     const theme = groot.classList.contains('theme-colors');
+    // The view's own sky where its palette isn't the card's
+    const mid = getComputedStyle(theme === small.classList.contains('theme-colors') ? small : groot).getPropertyValue('--awc-sky-mid').trim() || '#33475f';
     o.scrim.style.background = theme ? 'rgba(0, 0, 0, 0.45)' : `${mixHex('#05070c', mid, 0.32)}a6`;
     o.sheet.style.cssText = '';
     o.sheet.dataset.moving = '';

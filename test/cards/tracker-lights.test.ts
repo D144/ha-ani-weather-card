@@ -76,6 +76,24 @@ describe('the sun tracker\'s seasonal lights', () => {
         expect(host.phase()).toBe('night');
     });
 
+    it('strings them on a tracker drawn before it was on the page, and again when it comes back', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-10T11:00:00Z'));
+        FakeLights.made = [];
+        (window as unknown as Views).AnimatedWeatherCardSeasons = { lights: (host: LightsHost) => new FakeLights(host) };
+        const tracker = document.createElement('animated-sun-tracker-card') as Tracker;
+        tracker.setConfig({ sun_entity: 'sun.sun', seasonal: 'auto' });
+        tracker.hass = hass();
+        expect(FakeLights.made).toHaveLength(0);
+        document.body.appendChild(tracker);
+        expect(last()).toBe('christmas');
+        tracker.remove();
+        expect(last()).toBeNull();
+        document.body.appendChild(tracker);
+        expect(FakeLights.made).toHaveLength(1);
+        expect(last()).toBe('christmas');
+    });
+
     it('follows the calendar with auto: Christmas and Halloween, and no other day', () => {
         mount({ seasonal: 'auto' }, '2026-12-10T11:00:00Z');
         expect(last()).toBe('christmas');

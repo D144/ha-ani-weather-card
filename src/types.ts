@@ -375,6 +375,8 @@ export interface AnimatedWeatherCardConfig {
     /** Try hardware WebGL 2 for supported effects; use standard effects if unavailable. */
     use_webgl?: boolean;
     color_palette?: 'default' | 'theme';
+    /** The colours of the view that opens on tap: the card's own (card, the default), the sky (default) or the theme (theme) */
+    modal_palette?: 'card' | 'default' | 'theme';
     custom_colors?: Partial<CustomColorConfig>;
     /** auto: the weather's own values set how much rain, snow, cloud, fog and wind there is; manual: engine_settings do. Auto unless engine_settings tune something */
     engine_mode?: 'auto' | 'manual';

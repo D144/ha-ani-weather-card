@@ -49,6 +49,14 @@ export const METRIC_OPTIONS = [
     { value: 'cloud', label: 'Cloud cover' },
     { value: 'pressure', label: 'Pressure' },
 ];
+/** modal_palette: the colours of the view that opens on tap (the forecast card's editor offers it too) */
+export const MODAL_PALETTE_OPTIONS = [
+    { value: 'card', label: 'Same as the card' },
+    { value: 'default', label: 'Sky' },
+    { value: 'theme', label: 'Theme' },
+];
+export const modalPaletteOf = (value: unknown): string => value === 'default' || value === 'theme' ? value : 'card';
+
 export const GRAPH_OPTIONS = [
     { value: 'line', label: 'Line' },
     { value: 'area', label: 'Line with a soft fill' },
@@ -255,6 +263,7 @@ export class AnimatedWeatherCardEditor extends HTMLElement implements LovelaceCa
             row('forecast_metric', select('forecast_metric', 'Hours open on', 'The value the hours start on: the temperature, the rain, the wind and the rest')),
             row('show_chips', sw('show_chips', 'Buttons under the hours', c.show_chips !== false, 'One for each value, to change what the hours show. Off, they stay on what Hours open on says')),
             row('forecast_graph', select('forecast_graph', 'Graph')),
+            row('modal_palette', select('modal_palette', 'Modal colors', 'The view that opens on a tap: the card\'s own colors, the sky, or your theme')),
             row('time_date', select('time_date', 'Time and date', 'Before the place name, in your profile\'s 12- or 24-hour format')),
             row('hero', seg('hero', 'Big number', [['temperature', 'Temperature'], ['clock', 'Time']], c.hero === 'clock' ? 'clock' : 'temperature')),
         ].join(''))}
@@ -443,6 +452,7 @@ export class AnimatedWeatherCardEditor extends HTMLElement implements LovelaceCa
         });
         this._bindSelect('forecast_metric', METRIC_OPTIONS, this._config?.forecast_metric || 'temp', value => this._set({ forecast_metric: value === 'temp' ? undefined : value }));
         this._bindSelect('forecast_graph', GRAPH_OPTIONS, this._config?.forecast_graph || 'line', value => this._set({ forecast_graph: value === 'line' ? undefined : value }));
+        this._bindSelect('modal_palette', MODAL_PALETTE_OPTIONS, modalPaletteOf(this._config?.modal_palette), value => this._set({ modal_palette: value === 'card' ? undefined : value }));
         this._bindSelect('time_date', this.timeDateOptions(), this.timeDateValue(), value => {
             if (this._config?.hero === 'clock') this._set({ show_date: value === 'date' || undefined });
             else this._set({ show_clock: value === 'time' || value === 'both' || undefined, show_date: value === 'date' || value === 'both' || undefined });

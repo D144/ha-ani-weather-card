@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The forecast view in colours of its own** (`modal_palette`; Modal colors in the editors of the weather card and the forecast card). The view that opens on tap takes the card's colours unless you say otherwise: `default` gives it the sky under a card in your theme's colours, and `theme` the other way round ([#57](https://github.com/alexsto1an/ha-ani-weather-card/issues/57), [#63](https://github.com/alexsto1an/ha-ani-weather-card/issues/63)).
+
 ### Fixed
 
 - The AI weather note waits for the saved note before requesting another one when a card opens or reconnects ([#60](https://github.com/alexsto1an/ha-ani-weather-card/issues/60)).
+- **A note for another place.** A card with its own `latitude`, `longitude` or `time_zone` keeps a note of its own. It shared one with a card on the same weather entity at home, and under a clear sky, which is day at one and night at the other, each kept rewriting it.
+- **The sun tracker's seasonal lights after a page load.** With `seasonal` on, the lights could be missing until the tracker next drew itself, up to a minute later, and again after leaving the view and coming back ([#58](https://github.com/alexsto1an/ha-ani-weather-card/issues/58)).
 
 ## [1.6.1] - 2026-12-12
 

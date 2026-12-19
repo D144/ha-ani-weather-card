@@ -539,6 +539,8 @@ With the forecast on, a tap opens the whole forecast. The card's own sky grows f
 - every reading your weather entity reports: feels like, wind with its gusts, humidity, dew point, UV, cloud cover, precipitation, visibility and pressure. While you're at another hour, they're that hour's ("At 17:00").
 - **History and settings**, which opens Home Assistant's own dialog for the entity
 
+It takes the card's colours. `modal_palette: default` gives it the sky when the card follows your theme (`color_palette: theme`), and `modal_palette: theme` the theme's colours over a card in the sky's.
+
 Close it with ×, Escape, Back, a tap outside it, or a swipe down on a phone, where it starts just below the status bar. It's a dialog: focus moves into it, the page behind it can't be reached, and focus comes back to the card when it closes. On a tablet, 900 px and wider, it has two columns and nothing scrolls, unless the readings make the right column taller than the screen, as a weather station's can: then that column scrolls. It's built ahead of time, hidden and with its weather paused, so it opens on the next frame. The row in the view doesn't come home on its own; it does when the view closes.
 
 To have a tap do something else, set `tap_action`, or pick it under **Interactions** in the editor.
@@ -654,6 +656,7 @@ cards:
 | `forecast_size` | `medium` | The size of the hours, their figures and the days: a step relative to the card's own size (`xsmall`, `small`, `medium`, `large`, `xlarge`), or a number for the figures' exact size in px. Larger hours stand further apart, so the row shows fewer of them; on the strip they take the icons' room, up to `xlarge` |
 | `temperature_unit`, `wind_speed_unit` | your Home Assistant's | The card's temperatures, `C` or `F`, and its winds, `km/h`, `mph`, `m/s`, `kn` or `ft/s`, as on the weather card |
 | `color_palette` | `default` | `default` for the sky, or `theme` for your dashboard's colours |
+| `modal_palette` | `card` | The colours of the view that opens on tap: `card` for the card's own, `default` for the sky, or `theme` for your dashboard's colours |
 | `dev_mode` | `false` | The card always runs on the [dev card](#the-dev-card)'s simulated weather, and needs no `entity`, as the weather card's `dev_mode` |
 | `tap_action` | `forecast` | What a tap does. By default it opens the view that opens on tap. Takes the same actions as the weather card |
 | `hold_action` | `none` | What a press of half a second or more does |
@@ -921,6 +924,7 @@ sunset_hour: 19
 | `forecast_metric` | `temp` | What the row shows first: `temp`, `feels` (feels like), `chance` (the chance of rain), `amount` (the rain amount), `uv` (the UV index), `wind`, `gust` (wind gusts), `humidity`, `dew` (the dew point), `cloud` (cloud cover) or `pressure`. One your integration doesn't report starts on the temperature |
 | `show_chips` | `true` | The chips under the hourly row, which change what it shows. `false` leaves them out, and the row and the days stay on `forecast_metric`; the view on tap keeps them |
 | `forecast_graph` | `line` | The hours' graph, the same for every metric: `line`, `area` (the line over a soft fill), `bars`, or `none` (the values alone). The view on tap and the wall follow it; the forecast card has its own |
+| `modal_palette` | `card` | The colours of the view that opens on tap: `card` for the card's own (`color_palette`), `default` for the sky, or `theme` for your dashboard's colours |
 | `show_days` | `false` | With `show_forecast`, the days under the hourly row and its chips. A row more for every two days in the sections view; in a shorter frame they give way first, from the end |
 | `forecast_days` | `7` | How many days `show_days` shows, 1 to 10 |
 | `layout` | `default` | `nightstand` makes the card a bedside clock, with the time as the hero. Six rows in the sections view. It draws its own lines, so it has no note (`show_note` and `note_entity` are left alone, and nothing asks your AI), and it's never the compact strip |

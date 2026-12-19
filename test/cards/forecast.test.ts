@@ -376,6 +376,24 @@ describe('the forecast on the weather card', () => {
         }
     });
 
+    it('gives the view the card\'s colours, or with modal_palette its own', async () => {
+        const opened = async (config: Record<string, unknown>) => {
+            const card = mount({ show_forecast: true, ...config });
+            await settle();
+            card.openForecast();
+            await until(() => !!document.querySelector('.awc-view-host')?.shadowRoot?.querySelector('dialog')?.hasAttribute('open'));
+            const grown = document.querySelector('.awc-view-host')!.shadowRoot!.querySelector('.fv-sheet > animated-weather-card') as HTMLElement;
+            const themed = [card, grown].map(el => el.querySelector('.animated-weather-card')!.classList.contains('theme-colors'));
+            document.querySelector('.awc-view-host')!.remove();
+            card.remove();
+            return themed;
+        };
+        expect(await opened({ color_palette: 'theme' })).toEqual([true, true]);
+        expect(await opened({ color_palette: 'theme', modal_palette: 'default' })).toEqual([true, false]);
+        expect(await opened({ modal_palette: 'theme' })).toEqual([false, true]);
+        expect(await opened({ color_palette: 'theme', modal_palette: 'card' })).toEqual([true, true]);
+    });
+
     it('in the view, the days follow its hours, and its chips change what the days show', async () => {
         const card = mount({ show_forecast: true });
         await settle();

@@ -262,7 +262,7 @@ export function checksSummary(checks: readonly Check[]): string {
 }
 
 /** Options whose value says nothing about who or where: shown as they are in a report */
-const PLAIN = new Set(['type', 'layout', 'color_palette', 'hero', 'seasonal', 'seasonal_lights_style', 'forecast_metric', 'forecast_graph', 'engine_mode',
+const PLAIN = new Set(['type', 'layout', 'color_palette', 'hero', 'seasonal', 'seasonal_lights_style', 'forecast_metric', 'forecast_graph', 'modal_palette', 'engine_mode',
     'flight_label', 'note_tone', 'night', 'cloud_shapes', 'temperature_unit', 'wind_speed_unit', 'direction', 'daylight_delta', 'cards',
     'temperature_size', 'clock_size', 'condition_size', 'readings_size', 'forecast_size']);
 const PLACE = new Set(['latitude', 'longitude']);

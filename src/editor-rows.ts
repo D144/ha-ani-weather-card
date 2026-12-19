@@ -34,7 +34,7 @@ export const DEFAULTS: Readonly<Record<string, unknown>> = {
     cloud_shapes: 'varied',
     show_location: true, temperature_decimals: 0, compact: false, background_only: false, layout: 'default', color_palette: 'default',
     hero: 'temperature', show_clock: false, show_date: false, show_forecast: false, show_days: false, forecast_days: 7,
-    forecast_metric: 'temp', show_chips: true, forecast_graph: 'line',
+    forecast_metric: 'temp', show_chips: true, forecast_graph: 'line', modal_palette: 'card',
     show_attributes: true, show_attribute_labels: true, show_attribute_icons: true, show_indoor: true, indoor_style: 'label',
     show_flight_labels: true, flight_label: 'flight', plane_speed: 1, planes_on_load: false, planes_under_words: false,
     seasonal: 'off', seasonal_lights: true, seasonal_lights_style: 'warm', seasonal_flyovers: true, seasonal_sky: true, seasonal_snow: true,
@@ -165,6 +165,7 @@ export const ROWS: Readonly<Record<string, RowSpec>> = {
     forecast_metric: { tier: 'all', keys: ['forecast_metric'], when: forecastRow },
     show_chips: { tier: 'all', keys: ['show_chips'], when: forecastRow },
     forecast_graph: { tier: 'all', keys: ['forecast_graph'], when: forecastRow },
+    modal_palette: { tier: 'all', keys: ['modal_palette'], when: forecastRow },
     time_date: { tier: 'all', keys: ['show_clock', 'show_date'] },
     hero: { tier: 'all', keys: ['hero'] },
 
@@ -249,7 +250,7 @@ export const SECTIONS: Readonly<Record<string, readonly string[]>> = {
     look: ['layout', 'background_only', 'color_palette', 'temperature_decimals'],
     units: ['temperature_unit', 'wind_speed_unit'],
     nightstand: ['why_nightstand_only', 'alarm_entity', 'wake_time', 'night', 'night_sensor', 'night_lux', 'bed_time', 'night_red'],
-    forecast: ['why_forecast_nightstand', 'show_forecast', 'forecast_days', 'forecast_metric', 'show_chips', 'forecast_graph', 'time_date', 'hero'],
+    forecast: ['why_forecast_nightstand', 'show_forecast', 'forecast_days', 'forecast_metric', 'show_chips', 'forecast_graph', 'modal_palette', 'time_date', 'hero'],
     note: ['note', 'why_note_compact', 'why_note_nightstand', 'note_tone', 'note_ai_task_entity', 'note_calendar', 'note_entity', 'note_attribute', 'note_max_age'],
     readings: ['show_attributes', 'readings', 'reading_style', 'indoor_temperature_entity', 'indoor_humidity_entity', 'indoor_line'],
     text: ['temperature_size', 'temperature_size_custom', 'clock_size', 'clock_size_custom', 'condition_size', 'condition_size_custom', 'readings_size', 'readings_size_custom', 'forecast_size', 'forecast_size_custom'],
@@ -306,7 +307,7 @@ export function sectionShown<C = Config>(ids: readonly string[], config: C, x: R
 
 /** What the forecast card does when an option is left out */
 export const FORECAST_DEFAULTS: Readonly<Record<string, unknown>> = {
-    compact: false, color_palette: 'default', show_hours: true, show_summary: true, forecast_days: 7, forecast_metric: 'temp', show_chips: true, forecast_graph: 'line',
+    compact: false, color_palette: 'default', show_hours: true, show_summary: true, forecast_days: 7, forecast_metric: 'temp', show_chips: true, forecast_graph: 'line', modal_palette: 'card',
     weather_effects: false, use_webgl: false, sun_entity: 'sun.sun', dev_mode: false, seasonal: 'off', seasonal_lights_style: 'warm',
 };
 
@@ -327,6 +328,7 @@ export const FORECAST_TABLE: RowTable = {
         forecast_metric: { tier: 'basic', keys: ['forecast_metric'], when: c => hoursShown(c) || (c.forecast_days ?? 7) > 0 },
         show_chips: { tier: 'all', keys: ['show_chips'], when: c => !strip(c) && hoursShown(c) },
         forecast_graph: { tier: 'all', keys: ['forecast_graph'], when: hoursShown },
+        modal_palette: { tier: 'all', keys: ['modal_palette'] },
         ...sizeRow<Config>('forecast_size'),
         temperature_unit: { tier: 'all', keys: ['temperature_unit'] },
         wind_speed_unit: { tier: 'all', keys: ['wind_speed_unit'] },
@@ -344,7 +346,7 @@ export const FORECAST_TABLE: RowTable = {
     },
     sections: {
         forecast: ['entity', 'layout', 'color_palette', 'forecast_metric'],
-        shows: ['show_summary', 'show_hours', 'forecast_days', 'show_chips', 'forecast_graph', 'forecast_size', 'forecast_size_custom', 'weather_effects', 'use_webgl', 'seasonal', 'seasonal_lights_style'],
+        shows: ['show_summary', 'show_hours', 'forecast_days', 'show_chips', 'forecast_graph', 'forecast_size', 'forecast_size_custom', 'modal_palette', 'weather_effects', 'use_webgl', 'seasonal', 'seasonal_lights_style'],
         units: ['temperature_unit', 'wind_speed_unit'],
         sky: ['sun_entity', 'another_place', 'place_fields'],
         interactions: ['actions'],

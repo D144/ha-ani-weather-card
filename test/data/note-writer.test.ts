@@ -234,6 +234,47 @@ describe('writing the note', () => {
         writer.stop();
     });
 
+    it('keeps a fresh note when its card leaves the page and comes back', async () => {
+        const ha = homeAssistant();
+        // The saved note answers over the network; the forecast the page already holds answers at once
+        const hass = ha.make(50);
+        const { writer, shown } = screen(hass);
+        writer.start();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(ha.service).toHaveBeenCalledTimes(1);
+        for (let i = 0; i < 3; i++) {
+            writer.stop();
+            await vi.advanceTimersByTimeAsync(60_000);
+            writer.start();
+            await vi.advanceTimersByTimeAsync(100);
+            expect(shown()?.line).toBe('Grey, again.');
+        }
+        expect(ha.service).toHaveBeenCalledTimes(1);
+        writer.stop();
+    });
+
+    it('gives a card for another place a note of its own', () => {
+        const home = noteStorageKey({ entity: 'weather.home' });
+        expect(noteStorageKey({ entity: 'weather.home', latitude: 41.9, longitude: 12.5 })).not.toBe(home);
+        expect(noteStorageKey({ entity: 'weather.home', time_zone: 'Europe/Rome' })).not.toBe(home);
+        expect(noteStorageKey({ entity: 'weather.home', latitude: '', longitude: '' } as any)).toBe(home);
+    });
+
+    it('keeps a fresh note for a second card on the page', async () => {
+        const ha = homeAssistant();
+        const hass = ha.make(50);
+        const first = screen(hass);
+        first.writer.start();
+        await vi.advanceTimersByTimeAsync(100);
+        const second = screen(hass);
+        second.writer.start();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(second.shown()?.line).toBe('Grey, again.');
+        expect(ha.service).toHaveBeenCalledTimes(1);
+        first.writer.stop();
+        second.writer.stop();
+    });
+
     it('waits for a screen that said it is writing, but not forever', async () => {
         const ha = homeAssistant();
         ha.store.set(noteStorageKey({ entity: 'weather.home' }), { claim: { by: 'another screen', at: Date.now() } });

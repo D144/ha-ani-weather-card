@@ -627,7 +627,8 @@ const CALENDAR_REFRESH_MS = 15 * 60_000;
  * One note for each user, per everything two cards or two screens of that
  * user can differ in: the weather entity, the tone, the AI Task, the
  * calendars the hours out come from, the language and the time zone the
- * times are written in. Two cards that differed in one of these and shared
+ * times are written in, a card's own units and another place's coordinates.
+ * Two cards that differed in one of these and shared
  * a key would each find the other's note wasn't theirs, and rewrite it,
  * round after round. The hours out themselves change through the day, so
  * they're facts, not part of the key.
@@ -635,8 +636,11 @@ const CALENDAR_REFRESH_MS = 15 * 60_000;
 export function noteStorageKey(config: AnimatedWeatherCardConfig, language = 'en', timeZone = localTimeZone()): string {
     // A card in units of its own writes a note of its own: one in °F is wrong beside a card in °C
     const units = cardUnits(config)?.key;
+    // So does a card for another place: its clear sky is day or night by its own sun, and its times are its own
+    const place = [config.latitude, config.longitude, config.time_zone].filter(v => v !== undefined && v !== null && v !== '').join(',');
     return ['animated_weather_card_note', config.entity, config.note_tone || 'snarky',
-        config.note_ai_task_entity || 'default', noteCalendars(config).join(','), language, timeZone, ...(units ? [units] : [])].join(':');
+        config.note_ai_task_entity || 'default', noteCalendars(config).join(','), language, timeZone,
+        ...(units ? [units] : []), ...(place ? [place] : [])].join(':');
 }
 
 /** The browser's time zone: the card writes clock times in it. */

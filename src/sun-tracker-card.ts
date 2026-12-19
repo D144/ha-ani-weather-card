@@ -1022,6 +1022,8 @@ class AnimatedSunTrackerCard extends HTMLElement implements DevCard {
         }
         document.addEventListener('visibilitychange', this._onVisibility);
         this._syncPause();
+        // Drawn before it was on the page, or back on it: the lights are strung only on a connected card
+        this._syncLights();
     }
 
     disconnectedCallback(): void {
