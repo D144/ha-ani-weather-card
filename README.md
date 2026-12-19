@@ -1116,6 +1116,7 @@ The cards follow your Home Assistant profile: its language, its 12/24-hour time 
   - Romanian
   - Norwegian (Bokmål, which Nynorsk shows too)
   - Ukrainian (`uk`)
+  - Czech (`cs`)
 
 Other languages show English for those words. The strings live in [`src/localize.ts`](src/localize.ts), and the forecast's in [`src/fc-words.ts`](src/fc-words.ts) and [`src/fc-words-more.ts`](src/fc-words-more.ts). Corrections and new languages are welcome.
 

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Czech translations.** Thanks to MorgRing ([#59](https://github.com/alexsto1an/ha-ani-weather-card/pull/59)).
 - **The forecast view in colours of its own** (`modal_palette`; Modal colors in the editors of the weather card and the forecast card). The view that opens on tap takes the card's colours unless you say otherwise: `default` gives it the sky under a card in your theme's colours, and `theme` the other way round ([#57](https://github.com/alexsto1an/ha-ani-weather-card/issues/57), [#63](https://github.com/alexsto1an/ha-ani-weather-card/issues/63)).
 
 ### Changed

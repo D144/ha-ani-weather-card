@@ -413,7 +413,7 @@ demo/
 ## Languages
 
 - **From Home Assistant:** the condition names, the metric labels and the moon phase, via `formatEntityState` and `localize`.
-- **The cards' own words:** "Feels like", "Indoors", sunrise and sunset, "UV index" (Home Assistant's frontend has no label for it) and its levels, the rain reading's two labels, and the tracker's labels and its daylight change live in `localize.ts`, in English, German, Spanish, French, Italian, Dutch, Polish, Portuguese, Romanian, Norwegian (Bokmål as `nb`, which `no` and Nynorsk's `nn` share) and Ukrainian (`uk`). A test checks that every string exists in every language.
+- **The cards' own words:** "Feels like", "Indoors", sunrise and sunset, "UV index" (Home Assistant's frontend has no label for it) and its levels, the rain reading's two labels, and the tracker's labels and its daylight change live in `localize.ts`, in English, German, Spanish, French, Italian, Dutch, Polish, Portuguese, Romanian, Norwegian (Bokmål as `nb`, which `no` and Nynorsk's `nn` share), Ukrainian (`uk`) and Czech (`cs`). A test checks that every string exists in every language.
 - **The forecast's words:** in the same languages, in `fc-words.ts` (English and German) and `fc-words-more.ts` (the other languages), in the forecast bundle. A test checks every language fills the same blanks as English.
 - **Times:** they follow the profile's 12- or 24-hour setting the way Home Assistant does (`useAmPm`), and its time zone (`cardTimeZone`): Home Assistant's own when the profile says server, else the device's. That covers the weather card's sunset, the clock, the forecast and the tracker, whose sun sits on its path by the same zone (`hourOfDay`).
 

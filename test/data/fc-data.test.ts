@@ -43,6 +43,16 @@ describe('the turning line', () => {
         expect(turningLine(tl, hass('uk-UA'))!.text).toBe('Дощ з 17:00 до 19:00');
         expect(conditionNoun('snowy-rainy', hass('uk'), () => 'HA')).toBe('Мокрий сніг');
     });
+    it('uses Czech weather names, and midnight as it reads after both prepositions', () => {
+        const tl = new Timeline(hourly(['cloudy', 'cloudy', 'cloudy', 'cloudy', 'rainy', 'rainy', 'cloudy']), 'hourly', now);
+        expect(turningLine(tl, hass('cs-CZ'))!.text).toBe('Déšť od 17:00 do 19:00');
+        expect(conditionNoun('snowy-rainy', hass('cs'), () => 'HA')).toBe('Déšť se sněhem');
+        const late = today(23, 10).getTime();
+        const starts = new Timeline(hourly(['cloudy', 'rainy', 'cloudy'], 23), 'hourly', late);
+        const stops = new Timeline(hourly(['rainy', 'cloudy'], 23), 'hourly', late);
+        expect(turningLine(starts, hass('cs'))!.text).toBe('Déšť od půlnoci do 01:00');
+        expect(turningLine(stops, hass('cs'))!.text).toBe('Déšť do půlnoci');
+    });
     it('uses the Ukrainian genitive for midnight after both prepositions', () => {
         const late = today(23, 10).getTime();
         const starts = new Timeline(hourly(['cloudy', 'rainy', 'cloudy'], 23), 'hourly', late);
