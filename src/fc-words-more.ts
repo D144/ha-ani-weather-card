@@ -279,4 +279,47 @@ const UK: FcWords = {
 };
 
 // Home Assistant's Norwegian is Bokmål (`nb`); `no` and Nynorsk (`nn`) get the same words, as in localize.ts
-export const FC_WORDS_MORE: Record<string, FcWords> = { es: ES, fr: FR, it: IT, nl: NL, pl: PL, pt: PT, ro: RO, nb: NB, no: NB, nn: NB, uk: UK };
+const CS: FcWords = {
+    now: 'Nyní', back: 'Zpět na aktuální čas', hours: 'Následující hodiny', hourly: 'Hodinová předpověď', daily: 'Denní předpověď', show: 'Zobrazit',
+    today: 'Dnes', tonight: 'Dnes v noci',
+    temp: ['Teplota', 'Tepl.'], feels: ['Pocitová teplota', 'Pocitová'],
+    chance_rain: 'Pravděpodobnost deště', chance_snow: 'Pravděpodobnost sněžení', chance_sleet: 'Pravděpodobnost smíšených srážek',
+    amount_rain: 'Množství deště', amount_snow: 'Množství sněhu', amount_sleet: 'Množství smíšených srážek',
+    chance: 'Pravděpodobnost', amount: 'Množství',
+    name_temp: 'Teplota', name_feels: 'Pocitová teplota',
+    name_chance_rain: 'Pravděpodobnost deště', name_chance_snow: 'Pravděpodobnost sněžení', name_chance_sleet: 'Pravděpodobnost smíšených srážek',
+    name_amount_rain: 'Množství deště', name_amount_snow: 'Množství sněhu', name_amount_sleet: 'Množství smíšených srážek',
+    chip_uv: ['UV index', 'UV'], chip_wind: ['Vítr', 'Vítr'], chip_gust: ['Nárazy větru', 'Nárazy'], chip_humidity: ['Vlhkost', 'Vlhkost'], chip_dew: ['Rosný bod', 'Rosa'], chip_cloud: ['Oblačnost', 'Mraky'], chip_pressure: ['Tlak', 'Tlak'], name_gust: 'Nárazy větru',
+    degrees: '{v} stupňů', percent: '{v} procent',
+    day_row: '{day}: {cond}, minimum {lo}, maximum {hi}', day_now: ', nyní {v}',
+    h: 'Max.', l: 'Min.', high_low: 'Maximum {h}, minimum {l}',
+    rain: 'Déšť', snow: 'Sníh', sleet: 'Déšť se sněhem', storms: 'Bouřky',
+    from: '{k} od {a}', from_to: '{k} od {a} do {b}', until: '{k} do {b}', all_day: '{k} po celý den', all_night: '{k} po celou noc',
+    until_bare: 'do {b}', all_day_bare: 'po celý den', all_night_bare: 'po celou noc',
+    dry_day: 'Celý den beze srážek', dry_night: 'Dnes v noci beze srážek', dry_morning: 'Dnes ráno beze srážek',
+    k_today: '{k} dnes', k_tomorrow: '{k} zítra', midnight: 'o půlnoci',
+    chance_of: 'Pravděpodobnost {v} %',
+    sunny: 'Jasno', 'clear-night': 'Jasno', partlycloudy: 'Polojasno', cloudy: 'Zataženo', fog: 'Mlha', rainy: 'Déšť', pouring: 'Silný déšť',
+    lightning: 'Bouřka', 'lightning-rainy': 'Bouřky s deštěm', snowy: 'Sněžení', 'snowy-rainy': 'Déšť se sněhem', hail: 'Kroupy', windy: 'Větrno',
+    'windy-variant': 'Větrno', exceptional: 'Mimořádné počasí',
+    view: 'Počasí: {place}', close: 'Zavřít', more: 'Historie a nastavení', now_head: 'Nyní', at_head: 'V {t}',
+    wind: 'Vítr', gusts: 'Nárazy {v}', humidity: 'Vlhkost', dew_point: 'Rosný bod', uv: 'UV index', uv_max: 'Dnešní maximum UV', rain_event: 'Srážky při této události', rain_week: 'Srážky tento týden', rain_month: 'Srážky tento měsíc', rain_year: 'Srážky letos', cloud_cover: 'Oblačnost',
+    precipitation: 'Srážky', visibility: 'Dohlednost', pressure: 'Tlak', feels_like: 'Pocitová teplota',
+    clock: 'Hodiny a počasí', alarm: 'Budík', gusts_to: 'Nárazy až {v} v {t}', freezing: '{v} v {t}',
+    no_forecast: 'Tato meteorologická entita nemá předpověď',
+};
+
+export const FC_WORDS_MORE: Record<string, FcWords> = {
+    cs: CS,
+    es: ES,
+    fr: FR,
+    it: IT,
+    nl: NL,
+    pl: PL,
+    pt: PT,
+    ro: RO,
+    nb: NB,
+    no: NB,
+    nn: NB,
+    uk: UK,
+};
