@@ -56,7 +56,7 @@ describe('the forecast card\'s editor', () => {
         expect($('#weather-picker')).toBe(picker);
         expect(openSections()).toEqual(['forecast', 'shows', 'units', 'sky', 'interactions', 'dev']);
         expect(openRows()).toEqual(['entity', 'layout', 'color_palette', 'forecast_metric', 'show_summary', 'show_hours', 'forecast_days', 'show_chips', 'forecast_graph',
-            'forecast_size', 'weather_effects', 'seasonal', 'temperature_unit', 'wind_speed_unit', 'sun_entity', 'another_place', 'actions', 'dev_mode']);
+            'forecast_size', 'modal_palette', 'weather_effects', 'seasonal', 'temperature_unit', 'wind_speed_unit', 'sun_entity', 'another_place', 'actions', 'dev_mode']);
         radio('layout', 'strip');
         expect(sent.at(-1)).toMatchObject({ compact: true });
         expect(openRows()).not.toContain('forecast_days');

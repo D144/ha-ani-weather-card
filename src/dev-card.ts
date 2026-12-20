@@ -226,7 +226,7 @@ class DevPanel implements DevCardView {
         return {
             cards, states: (base?.states ?? {}) as Seen['states'], components: base?.config?.components ?? [], haVersion: base?.config?.version,
             page: { hidden: document.hidden, focused: document.hasFocus(), reduced: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches },
-            ticking, files: window.AnimatedWeatherCardFiles ?? {}, mainScripts: mains,
+            ticking, files: window.AnimatedWeatherCardFiles ?? {}, fileVersions: window.AnimatedWeatherCardFileVersions ?? {}, mainScripts: mains,
             versions: { card: window.AnimatedWeatherCardVersion, dev: CARD_VERSION }, webgl2: this.webgl2 ?? null,
         };
     }

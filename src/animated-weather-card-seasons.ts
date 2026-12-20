@@ -5,5 +5,8 @@
 // two bundles don't share a module scope).
 
 import { attachLights, attachSeasons } from './seasons-overlay';
+import { sayVersion } from './bundles';
+
+sayVersion('animated-weather-card-seasons');
 
 window.AnimatedWeatherCardSeasons = { attach: attachSeasons, lights: attachLights };

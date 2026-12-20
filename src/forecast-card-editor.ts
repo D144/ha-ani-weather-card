@@ -8,7 +8,7 @@ import { bindPlaceFields, placeFieldsHtml, PLACE_FIELDS_CSS } from './place-edit
 import type { HomeAssistant, AnimatedWeatherCardConfig as ForecastCardConfig } from './types';
 import { readActions } from './actions';
 import { mountActionsEditor, updateActionsEditor } from './action-editor';
-import { GRAPH_OPTIONS, METRIC_OPTIONS } from './config-editor';
+import { GRAPH_OPTIONS, METRIC_OPTIONS, MODAL_PALETTE_OPTIONS, modalPaletteOf } from './config-editor';
 import { getConfigEditorStyles } from './styles/editor';
 import { LIGHT_SEASONS, seasonalOf, type Season } from './seasons';
 import { FORECAST_TABLE, type RowContext } from './editor-rows';
@@ -97,6 +97,7 @@ export class AnimatedForecastCardEditor extends HTMLElement {
                   row('show_chips', sw('show_chips', 'Buttons under the hours', c.show_chips !== false, 'One for each value, to change what the hours show. Off, they stay on what Hours show says')),
                   row('forecast_graph', select('forecast_graph', 'Graph')),
                   sizeRows('forecast_size', 'Text size', c.forecast_size, 'The hours, their figures and the days. Small and Large are relative to the card\'s own size; Custom is the figures\' exact size in px'),
+                  row('modal_palette', select('modal_palette', 'Modal colors', 'The view that opens on a tap: the card\'s own colors, the sky, or your theme')),
                   row('weather_effects', sw('weather_effects', 'Weather', !!c.weather_effects, 'Rain, snow, fog, wind and lightning behind the forecast, going to the hour you drag to')),
                   row('use_webgl', sw('use_webgl', 'WebGL (experimental)', c.use_webgl === true, 'Draw supported effects with WebGL when hardware acceleration is available')),
                   row('seasonal', select('seasonal', 'Seasonal lights', 'A string of lights along the card\'s top edge, lit from dusk to dawn: at Christmas (1 December to 6 January) and round Halloween, or always')),
@@ -148,6 +149,7 @@ export class AnimatedForecastCardEditor extends HTMLElement {
         onSwitch('dev_mode', checked => ({ dev_mode: checked || undefined }));
         bindSelect(this, 'forecast_metric', METRIC_OPTIONS, c.forecast_metric ?? 'temp', v => this._update({ forecast_metric: v === 'temp' ? undefined : v as ForecastCardConfig['forecast_metric'] }));
         bindSelect(this, 'forecast_graph', GRAPH_OPTIONS, c.forecast_graph ?? 'line', v => this._update({ forecast_graph: v === 'line' ? undefined : v as ForecastCardConfig['forecast_graph'] }));
+        bindSelect(this, 'modal_palette', MODAL_PALETTE_OPTIONS, modalPaletteOf(c.modal_palette), v => this._update({ modal_palette: v === 'card' ? undefined : v as ForecastCardConfig['modal_palette'] }));
         // The season's lights along the top edge: off unless set, and the two seasons that string them
         const lit = seasonalOf(c.seasonal);
         bindSelect(this, 'seasonal', [

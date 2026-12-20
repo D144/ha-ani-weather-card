@@ -278,7 +278,6 @@ const UK: FcWords = {
     no_forecast: 'Для цієї сутності погоди прогноз недоступний',
 };
 
-// Home Assistant's Norwegian is Bokmål (`nb`); `no` and Nynorsk (`nn`) get the same words, as in localize.ts
 const CS: FcWords = {
     now: 'Nyní', back: 'Zpět na aktuální čas', hours: 'Následující hodiny', hourly: 'Hodinová předpověď', daily: 'Denní předpověď', show: 'Zobrazit',
     today: 'Dnes', tonight: 'Dnes v noci',
@@ -297,7 +296,7 @@ const CS: FcWords = {
     from: '{k} od {a}', from_to: '{k} od {a} do {b}', until: '{k} do {b}', all_day: '{k} po celý den', all_night: '{k} po celou noc',
     until_bare: 'do {b}', all_day_bare: 'po celý den', all_night_bare: 'po celou noc',
     dry_day: 'Celý den beze srážek', dry_night: 'Dnes v noci beze srážek', dry_morning: 'Dnes ráno beze srážek',
-    k_today: '{k} dnes', k_tomorrow: '{k} zítra', midnight: 'o půlnoci',
+    k_today: '{k} dnes', k_tomorrow: '{k} zítra', midnight: 'půlnoci',
     chance_of: 'Pravděpodobnost {v} %',
     sunny: 'Jasno', 'clear-night': 'Jasno', partlycloudy: 'Polojasno', cloudy: 'Zataženo', fog: 'Mlha', rainy: 'Déšť', pouring: 'Silný déšť',
     lightning: 'Bouřka', 'lightning-rainy': 'Bouřky s deštěm', snowy: 'Sněžení', 'snowy-rainy': 'Déšť se sněhem', hail: 'Kroupy', windy: 'Větrno',
@@ -309,6 +308,7 @@ const CS: FcWords = {
     no_forecast: 'Tato meteorologická entita nemá předpověď',
 };
 
+// Home Assistant's Norwegian is Bokmål (`nb`); `no` and Nynorsk (`nn`) get the same words, as in localize.ts
 export const FC_WORDS_MORE: Record<string, FcWords> = {
     cs: CS,
     es: ES,

@@ -31,6 +31,31 @@ describe('the hours\' graph in both editors (forecast_graph)', () => {
     }
 });
 
+describe('the forecast view\'s colours in both editors (modal_palette)', () => {
+    let editor: Editor;
+    beforeEach(() => localStorage.setItem('animated-weather-card:editor-all', '1'));
+    afterEach(() => { editor?.remove(); localStorage.removeItem('animated-weather-card:editor-all'); });
+
+    for (const [tag, type, extra] of [['animated-weather-card-editor', 'custom:animated-weather-card', { show_forecast: true }], ['animated-forecast-card-editor', 'custom:animated-forecast-card', {}]] as const) {
+        it(`${tag}: the card's own, the sky or the theme, writing only a change from the card's`, async () => {
+            editor = document.createElement(tag) as Editor;
+            editor.setConfig({ type, entity: 'weather.home', ...extra });
+            document.body.appendChild(editor);
+            await flush();
+            expect(editor.querySelector('[data-row="modal_palette"]')!.hasAttribute('data-open')).toBe(true);
+            const select = editor.querySelector('#modal_palette') as Select;
+            expect(select.options.map(o => o.value)).toEqual(['card', 'default', 'theme']);
+            expect(select.value).toBe('card');
+            let config: Record<string, unknown> | undefined;
+            editor.addEventListener('config-changed', (e) => { config = (e as CustomEvent).detail.config; });
+            select.dispatchEvent(new CustomEvent('selected', { detail: { value: 'default' } }));
+            expect(config).toMatchObject({ modal_palette: 'default' });
+            select.dispatchEvent(new CustomEvent('selected', { detail: { value: 'card' } }));
+            expect(config).not.toHaveProperty('modal_palette');
+        });
+    }
+});
+
 describe('the forecast card\'s days in its editor (forecast_days)', () => {
     let editor: Editor;
     afterEach(() => editor?.remove());

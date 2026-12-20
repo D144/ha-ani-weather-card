@@ -427,7 +427,7 @@ flights_entity: sensor.flightradar24_current_in_area
 
 The weather card can dress for the season. It's off unless you turn it on, in the editor's Seasons drawer or with `seasonal: auto`, which follows the calendar where the card is:
 
-- **Christmas, 1 December to 6 January.** A string of warm white fairy lights hangs along the card's top edge, unlit by day and lit from dusk to dawn, and a gust of wind runs along it. While it really snows, snow banks up in a thin drift along the card's foot, and melts after it stops. On a night sky, a sleigh and its galloping team cross the moon now and then, its driver in his red hat, and more often on Christmas Eve night, when one bright star stands in a clear sky.
+- **Christmas, 1 December to 6 January.** A string of warm white fairy lights hangs along the card's top edge, unlit by day and lit from dusk to dawn, and a gust of wind runs along it. Drag the card through the hours and they're lit by the hour you're at, as the sky is, on the forecast card and a sun tracker that follows it too. While it really snows, snow banks up in a thin drift along the card's foot, and melts after it stops. On a night sky, a sleigh and its galloping team cross the moon now and then, its driver in his red hat, and more often on Christmas Eve night, when one bright star stands in a clear sky.
 - **Halloween, 25 to 31 October, and its night to six the next morning.** The string is orange lanterns, some flickering like candles. At dusk a few bats flit about the open sky, and now and then through the night. A witch on her broom crosses the moon, more often on Halloween night.
 - **Meteor showers: the Quadrantids on the nights of 3 and 4 January, the Perseids on those of 12 and 13 August, and the Geminids on those of 13 and 14 December.** A shooting star crosses a clear or partly cloudy night sky now and then, each shower's out of its own part of the sky, as the real ones are. The Perseids are fast, long and shallow, and nearly one in three leaves a faint train; the Geminids are slower and steeper; the Quadrantids come steeply down at a pace between the two.
 - **New Year's Eve, from dark to a quarter past midnight.** Fireworks rise and break in the open sky beside the temperature, their stars trailing, falling and glittering out, dimmer under cloud: three volleys as each hour of the evening starts, the last shell the largest, then, as midnight strikes, a salvo across the sky and a quarter of an hour of fireworks, busiest in its first minute and its last two, closing on a salvo of gold and white.
@@ -538,6 +538,8 @@ With the forecast on, a tap opens the whole forecast. The card's own sky grows f
 - seven days with their ranges, eight on a tablet. As you drag the row, the days show the day the hour falls in, and the chips change what the days show too, as on the forecast card
 - every reading your weather entity reports: feels like, wind with its gusts, humidity, dew point, UV, cloud cover, precipitation, visibility and pressure. While you're at another hour, they're that hour's ("At 17:00").
 - **History and settings**, which opens Home Assistant's own dialog for the entity
+
+It takes the card's colours. `modal_palette: default` gives it the sky when the card follows your theme (`color_palette: theme`), and `modal_palette: theme` the theme's colours over a card in the sky's.
 
 Close it with ×, Escape, Back, a tap outside it, or a swipe down on a phone, where it starts just below the status bar. It's a dialog: focus moves into it, the page behind it can't be reached, and focus comes back to the card when it closes. On a tablet, 900 px and wider, it has two columns and nothing scrolls, unless the readings make the right column taller than the screen, as a weather station's can: then that column scrolls. It's built ahead of time, hidden and with its weather paused, so it opens on the next frame. The row in the view doesn't come home on its own; it does when the view closes.
 
@@ -654,6 +656,7 @@ cards:
 | `forecast_size` | `medium` | The size of the hours, their figures and the days: a step relative to the card's own size (`xsmall`, `small`, `medium`, `large`, `xlarge`), or a number for the figures' exact size in px. Larger hours stand further apart, so the row shows fewer of them; on the strip they take the icons' room, up to `xlarge` |
 | `temperature_unit`, `wind_speed_unit` | your Home Assistant's | The card's temperatures, `C` or `F`, and its winds, `km/h`, `mph`, `m/s`, `kn` or `ft/s`, as on the weather card |
 | `color_palette` | `default` | `default` for the sky, or `theme` for your dashboard's colours |
+| `modal_palette` | `card` | The colours of the view that opens on tap: `card` for the card's own, `default` for the sky, or `theme` for your dashboard's colours |
 | `dev_mode` | `false` | The card always runs on the [dev card](#the-dev-card)'s simulated weather, and needs no `entity`, as the weather card's `dev_mode` |
 | `tap_action` | `forecast` | What a tap does. By default it opens the view that opens on tap. Takes the same actions as the weather card |
 | `hold_action` | `none` | What a press of half a second or more does |
@@ -921,6 +924,7 @@ sunset_hour: 19
 | `forecast_metric` | `temp` | What the row shows first: `temp`, `feels` (feels like), `chance` (the chance of rain), `amount` (the rain amount), `uv` (the UV index), `wind`, `gust` (wind gusts), `humidity`, `dew` (the dew point), `cloud` (cloud cover) or `pressure`. One your integration doesn't report starts on the temperature |
 | `show_chips` | `true` | The chips under the hourly row, which change what it shows. `false` leaves them out, and the row and the days stay on `forecast_metric`; the view on tap keeps them |
 | `forecast_graph` | `line` | The hours' graph, the same for every metric: `line`, `area` (the line over a soft fill), `bars`, or `none` (the values alone). The view on tap and the wall follow it; the forecast card has its own |
+| `modal_palette` | `card` | The colours of the view that opens on tap: `card` for the card's own (`color_palette`), `default` for the sky, or `theme` for your dashboard's colours |
 | `show_days` | `false` | With `show_forecast`, the days under the hourly row and its chips. A row more for every two days in the sections view; in a shorter frame they give way first, from the end |
 | `forecast_days` | `7` | How many days `show_days` shows, 1 to 10 |
 | `layout` | `default` | `nightstand` makes the card a bedside clock, with the time as the hero. Six rows in the sections view. It draws its own lines, so it has no note (`show_note` and `note_entity` are left alone, and nothing asks your AI), and it's never the compact strip |
@@ -1112,6 +1116,7 @@ The cards follow your Home Assistant profile: its language, its 12/24-hour time 
   - Romanian
   - Norwegian (Bokmål, which Nynorsk shows too)
   - Ukrainian (`uk`)
+  - Czech (`cs`)
 
 Other languages show English for those words. The strings live in [`src/localize.ts`](src/localize.ts), and the forecast's in [`src/fc-words.ts`](src/fc-words.ts) and [`src/fc-words-more.ts`](src/fc-words-more.ts). Corrections and new languages are welcome.
 
@@ -1121,7 +1126,7 @@ Other languages show English for those words. The strings live in [`src/localize
 The resource isn't loaded. Check **Settings → Dashboards → Resources**, then reload the page. In the Companion app, reset the frontend cache from the app's settings.
 
 **Still the old version after an update**
-Your browser is using a cached copy. For a manual install, raise the `?v=` number in the resource URL. In both cases, reload the page.
+Your browser is using a cached copy. For a manual install, raise the `?v=` number in the resource URL, and copy every file of the release, not only `animated-weather-card.js`: the planes, the forecast and the rest are files of their own, and an old one beside a new card draws as it always did. In both cases, reload the page. The [dev card](#the-dev-card)'s **Checks** names any of the card's files that isn't the card's version.
 
 **"name has already been used" in the browser console**
 The card is loaded twice, usually once from the Marketplace (`/local/community/`) and once from a manual install (`/local/`). Remove one of the resources.
@@ -1194,7 +1199,7 @@ The dev card drives every Animated Weather card on its dashboard: they read its 
 - **Season** shows Christmas, the New Year, Halloween, the meteor showers, a national day's fireworks, sky lanterns, fireflies or the aurora on every card it drives, whatever the date and whatever the card's own `seasonal` says, and where there's something to send, adds a button that does it at once: the sleigh, the witch, a volley, a shooting star, a lantern. **Calendar** leaves each card its own.
 - **Live** gives the cards your own weather back. The tests' planes, the checks and **Pause all** work on both.
 - **Tests:** **Fly a plane** sends one across every weather card; **Three at one height** sends three that have to keep clear of each other; **Tour the weather** shows each condition for four seconds until you stop it; and with a season picked, a button sends what it flies or fires.
-- **Checks** looks at the page for what usually goes wrong and names the card each finding is about: a card that's still and why (reduced motion, a hidden tab, off screen, `animate` off), or one that should be moving and isn't; the card loaded twice, a file that didn't load, an old copy in a cache; an entity that isn't in Home Assistant or isn't reporting; a forecast with no hourly row and whether that's the entity or the card's height; a note with no AI Task, no entity or no room; and whether the browser has WebGL 2. **Copy a report** puts the versions, the browser, each card's options and the findings on the clipboard for an issue, with no entity names, places or notes in it.
+- **Checks** looks at the page for what usually goes wrong and names the card each finding is about: a card that's still and why (reduced motion, a hidden tab, off screen, `animate` off), or one that should be moving and isn't; the card loaded twice, a file that didn't load, an old copy of the card or of one of its files, from a cache or an earlier install; an entity that isn't in Home Assistant or isn't reporting; a forecast with no hourly row and whether that's the entity or the card's height; a note with no AI Task, no entity or no room; and whether the browser has WebGL 2. **Copy a report** puts the versions (the card's and each of its files'), the browser, each card's options and the findings on the clipboard for an issue, with no entity names, places or notes in it.
 
 Each section folds, and says what it's set to while it's closed. The ones you leave open stay open in this browser.
 

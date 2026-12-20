@@ -4,6 +4,9 @@
 
 import { attach, theWorld } from './dev-card';
 import { DEV_EVENT } from './dev-link';
+import { sayVersion } from './bundles';
+
+sayVersion('animated-weather-card-dev');
 
 theWorld();
 window.AnimatedWeatherCardDevCards = { attach };

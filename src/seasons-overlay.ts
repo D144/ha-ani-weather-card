@@ -398,6 +398,13 @@ const BATS_CLEAR_MS = 12000;
 /** And the witch waits this long at a time for a flock that's still up */
 const BATS_WAIT_MS = 3000;
 
+/**
+ * The lights are lit by the sky's phase: the card's own (data-phase), or while the card is dragged through the hours,
+ * the phase at the hour under the needle (data-awc-phase, which the slide writes)
+ */
+const lit = (phase: string) => `.animated-weather-card:is([data-phase="${phase}"]:not([data-awc-phase]), [data-awc-phase="${phase}"])`;
+const LIT = { day: lit('day'), dawn: lit('dawn'), dusk: lit('dusk') };
+
 const CSS = `
 .awc-seasons, .awc-season-sky, .awc-season-lights { position: absolute; inset: 0; pointer-events: none; }
 .awc-seasons { overflow: hidden; overflow: clip; border-radius: var(--ha-card-border-radius, 12px); }
@@ -416,7 +423,7 @@ const CSS = `
 .awc-wire circle { fill: #070a12; }
 .animated-weather-card.theme-colors .awc-wire circle { fill: var(--secondary-text-color, #777); }
 .awc-wire path + path { stroke: #fff; stroke-opacity: 0.14; stroke-width: 0.5; }
-.animated-weather-card[data-phase="day"] .awc-wire path:first-child { stroke: #121822; stroke-opacity: 0.6; }
+${LIT.day} .awc-wire path:first-child { stroke: #121822; stroke-opacity: 0.6; }
 .animated-weather-card.theme-colors .awc-wire path:first-child { stroke: var(--secondary-text-color, #777); stroke-opacity: 0.7; }
 .animated-weather-card.theme-colors .awc-wire path + path { display: none; }
 .awc-bulb {
@@ -429,8 +436,8 @@ const CSS = `
 .awc-glass, .awc-lit { position: absolute; left: 0; right: 0; top: calc(2.2px * var(--awc-k, 1)); bottom: 0; border-radius: 50% 50% 50% 50% / 32% 32% 68% 68%; }
 .awc-glass { background: #6b5f50; }
 /* By day the glass is clear, and a coloured bulb's shows its colour */
-.animated-weather-card[data-phase="day"] .awc-glass { background: linear-gradient(105deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.2) 60%); }
-.animated-weather-card[data-phase="day"] .awc-bulb.awc-dyed .awc-glass { background: linear-gradient(105deg, rgba(255, 255, 255, 0.5), rgba(var(--awc-h), 0.45) 60%); }
+${LIT.day} .awc-glass { background: linear-gradient(105deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.2) 60%); }
+${LIT.day} .awc-bulb.awc-dyed .awc-glass { background: linear-gradient(105deg, rgba(255, 255, 255, 0.5), rgba(var(--awc-h), 0.45) 60%); }
 .awc-lit {
   background: radial-gradient(circle at 50% 62%, var(--awc-w, #fff) 0%, var(--awc-t, #fff1d6) 38%, var(--awc-c, ${LIGHT_COLOR}) 80%);
   animation: awc-glow var(--awc-tw, 7s) ease-in-out infinite alternate; animation-delay: var(--awc-twd, 0s);
@@ -451,11 +458,11 @@ const CSS = `
 .awc-globe.awc-blink .awc-lit { animation: awc-candle var(--awc-tw, 3s) ease-in-out infinite; }
 @keyframes awc-candle { 0%, 100% { opacity: 1; } 30% { opacity: 0.82; } 45% { opacity: 0.95; } 60% { opacity: 0.75; } 80% { opacity: 0.9; } }
 /* Against a dusk or a dawn sky's own warm light the halo is fainter, or it turns the blue brown */
-.animated-weather-card[data-phase="dusk"] .awc-lit::before, .animated-weather-card[data-phase="dawn"] .awc-lit::before {
+${LIT.dusk} .awc-lit::before, ${LIT.dawn} .awc-lit::before {
   background: radial-gradient(circle, rgba(var(--awc-h, 255, 217, 163), 0.32) 0%, rgba(var(--awc-h, 255, 217, 163), 0.1) 40%, transparent 70%);
 }
 /* By day the string is there, unlit */
-.animated-weather-card[data-phase="day"] .awc-lit { display: none; }
+${LIT.day} .awc-lit { display: none; }
 /* On a theme's light card the light is fainter and the glass has an edge */
 .awc-seasons[data-ground="light"] .awc-lit::before { opacity: 0.25; }
 .awc-seasons[data-ground="light"] .awc-glass { box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.18); }

@@ -11,6 +11,9 @@
 import { AnimatedWeatherCardEditor } from './config-editor';
 import { AnimatedSunTrackerEditor } from './sun-tracker-editor';
 import { AnimatedForecastCardEditor } from './forecast-card-editor';
+import { sayVersion } from './bundles';
+
+sayVersion('animated-weather-card-editor');
 
 if (!customElements.get('animated-weather-card-editor')) {
     customElements.define('animated-weather-card-editor', AnimatedWeatherCardEditor);

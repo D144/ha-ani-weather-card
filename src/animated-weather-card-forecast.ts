@@ -14,6 +14,9 @@ import { attachNightstand } from './fc-night';
 import { attachWall, isWall } from './fc-wall';
 import { FORECAST_CSS } from './fc-css';
 import { followTracker } from './fc-tracker';
+import { sayVersion } from './bundles';
+
+sayVersion('animated-weather-card-forecast');
 
 /** One style element per card for everything the forecast adds */
 function style(host: ForecastHost): void {

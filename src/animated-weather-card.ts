@@ -1356,7 +1356,8 @@ class AnimatedWeatherCard extends HTMLElement implements LovelaceCard, DevCard {
             // them two frames later, so the card doesn't fade in from a
             // default sky. Every later change (condition, dusk → night) swaps
             // the class with transitions on, so the sky cross-fades.
-            const firstPaint = card.classList.contains('loading');
+            // The view has no skeleton, so no `loading`: its first paint is the render's own no-transitions
+            const firstPaint = card.classList.contains('loading') || card.classList.contains('no-transitions');
             const applyCardClass = (...extra: string[]) => {
                 card.className = ['animated-weather-card', weatherClass, ...extra, themeClass,
                     firstPaint ? 'no-transitions' : 'transitions-enabled'].filter(Boolean).join(' ');

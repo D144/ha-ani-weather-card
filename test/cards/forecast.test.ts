@@ -376,6 +376,74 @@ describe('the forecast on the weather card', () => {
         }
     });
 
+    it('gives the view the card\'s colours, or with modal_palette its own', async () => {
+        const opened = async (config: Record<string, unknown>) => {
+            const card = mount({ show_forecast: true, ...config });
+            await settle();
+            card.openForecast();
+            await until(() => !!document.querySelector('.awc-view-host')?.shadowRoot?.querySelector('dialog')?.hasAttribute('open'));
+            const grown = document.querySelector('.awc-view-host')!.shadowRoot!.querySelector('.fv-sheet > animated-weather-card') as HTMLElement;
+            const themed = [card, grown].map(el => el.querySelector('.animated-weather-card')!.classList.contains('theme-colors'));
+            document.querySelector('.awc-view-host')!.remove();
+            card.remove();
+            return themed;
+        };
+        expect(await opened({ color_palette: 'theme' })).toEqual([true, true]);
+        expect(await opened({ color_palette: 'theme', modal_palette: 'default' })).toEqual([true, false]);
+        expect(await opened({ modal_palette: 'theme' })).toEqual([false, true]);
+        expect(await opened({ color_palette: 'theme', modal_palette: 'card' })).toEqual([true, true]);
+    });
+
+    it('paints the view\'s first sky with transitions off', async () => {
+        const card = mount({ show_forecast: true });
+        await settle();
+        const seen: string[] = [];
+        const watch = new MutationObserver(records => {
+            for (const r of records) for (const el of [r.target as Element, ...Array.from(r.addedNodes).filter((n): n is Element => n instanceof Element)]) {
+                const root = el.matches?.('.animated-weather-card') ? el : el.querySelector?.('.animated-weather-card');
+                if (root?.classList.contains('partly-cloudy')) seen.push(root.className);
+            }
+        });
+        card.openForecast();
+        const host = document.querySelector('.awc-view-host')!;
+        watch.observe(host.shadowRoot!, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+        await until(() => !!host.shadowRoot!.querySelector('dialog')?.hasAttribute('open') && seen.some(c => c.includes('transitions-enabled')));
+        watch.disconnect();
+        expect(seen[0]).toContain('no-transitions');
+        expect(seen[0]).not.toContain('transitions-enabled');
+        host.remove();
+    });
+
+    it('builds the view again for weather that has changed since it was built', async () => {
+        const card = mount({ show_forecast: true });
+        await settle();
+        const grownRoot = () => document.querySelector('.awc-view-host')!.shadowRoot!.querySelector('.fv-sheet > animated-weather-card .animated-weather-card') as HTMLElement;
+        const isOpen = () => !!document.querySelector('.awc-view-host')?.shadowRoot?.querySelector('dialog')?.hasAttribute('open');
+        card.openForecast();
+        await until(() => isOpen() && grownRoot().classList.contains('partly-cloudy'));
+        expect(grownRoot().classList.contains('partly-cloudy')).toBe(true);
+        (document.querySelector('.awc-view-host')!.shadowRoot!.querySelector('.fv-close') as HTMLElement).click();
+        await until(() => !isOpen());
+        const first = document.querySelector('.awc-view-host');
+        // Unchanged, the built view is kept
+        card.openForecast();
+        await until(isOpen);
+        expect(document.querySelector('.awc-view-host')).toBe(first);
+        (first!.shadowRoot!.querySelector('.fv-close') as HTMLElement).click();
+        await until(() => !isOpen());
+        const hass = makeHass();
+        hass.states['weather.home'] = { ...hass.states['weather.home'], state: 'rainy' };
+        card.hass = hass;
+        await settle();
+        card.openForecast();
+        await until(isOpen);
+        expect(document.querySelectorAll('.awc-view-host')).toHaveLength(1);
+        expect(document.querySelector('.awc-view-host')).not.toBe(first);
+        await until(() => grownRoot().classList.contains('rainy'));
+        expect(grownRoot().classList.contains('rainy')).toBe(true);
+        document.querySelector('.awc-view-host')!.remove();
+    });
+
     it('in the view, the days follow its hours, and its chips change what the days show', async () => {
         const card = mount({ show_forecast: true });
         await settle();
@@ -1382,12 +1450,17 @@ describe('one needle across the page', () => {
         // The hour's own temperature, an hour on
         expect(last.temperature).toBeCloseTo(20.7, 5);
         expect(last.sky && Object.keys(last.sky).sort()).toEqual(['bottom', 'glow', 'mid', 'scrim', 'top']);
+        // The sky's phase at that hour, on the card for what's lit by the hour, and sent with the needle
+        const root = card.querySelector('.animated-weather-card') as HTMLElement;
+        expect(['day', 'dawn', 'dusk', 'night']).toContain(root.dataset.awcPhase);
+        expect(last.phase).toBe(root.dataset.awcPhase);
         slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
         // The spring home takes about half a second, and many more frames on a busy machine
         await until(() => heard[heard.length - 1].at === null);
         await settle();
         expect(heard[heard.length - 1].at).toBeNull();
         expect(heard.filter(l => l.at === null)).toHaveLength(1);
+        expect(root.hasAttribute('data-awc-phase')).toBe(false);
     });
 
 

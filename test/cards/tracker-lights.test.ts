@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '../../src/sun-tracker-card';
 import type { LightsHost } from '../../src/seasons';
+import { sendHour } from '../../src/hour-link';
 
 type Tracker = HTMLElement & { setConfig(config: object): void; hass: unknown };
 type Views = { AnimatedWeatherCardSeasons?: unknown };
@@ -76,6 +77,24 @@ describe('the sun tracker\'s seasonal lights', () => {
         expect(host.phase()).toBe('night');
     });
 
+    it('strings them on a tracker drawn before it was on the page, and again when it comes back', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-10T11:00:00Z'));
+        FakeLights.made = [];
+        (window as unknown as Views).AnimatedWeatherCardSeasons = { lights: (host: LightsHost) => new FakeLights(host) };
+        const tracker = document.createElement('animated-sun-tracker-card') as Tracker;
+        tracker.setConfig({ sun_entity: 'sun.sun', seasonal: 'auto' });
+        tracker.hass = hass();
+        expect(FakeLights.made).toHaveLength(0);
+        document.body.appendChild(tracker);
+        expect(last()).toBe('christmas');
+        tracker.remove();
+        expect(last()).toBeNull();
+        document.body.appendChild(tracker);
+        expect(FakeLights.made).toHaveLength(1);
+        expect(last()).toBe('christmas');
+    });
+
     it('follows the calendar with auto: Christmas and Halloween, and no other day', () => {
         mount({ seasonal: 'auto' }, '2026-12-10T11:00:00Z');
         expect(last()).toBe('christmas');
@@ -95,6 +114,18 @@ describe('the sun tracker\'s seasonal lights', () => {
         const host = FakeLights.made[0].host;
         expect(last()).toBe('halloween');
         expect([host.multi(), host.theme(), host.still()]).toEqual([true, true, true]);
+    });
+
+    it('lights them by the hour another card is dragged to, and by its own again when that card is home', () => {
+        const tracker = mount({ seasonal: 'christmas' });
+        const other = document.createElement('div');
+        const at = new Date('2026-12-10T20:00:00Z').getTime();
+        sendHour({ source: other, entity: 'weather.home', sun: 'sun.sun', at, temperature: null, sky: null, phase: 'night' });
+        expect(frame(tracker).dataset.awcPhase).toBe('night');
+        sendHour({ source: other, entity: 'weather.home', sun: 'sun.elsewhere', at, temperature: null, sky: null, phase: 'day' });
+        expect(frame(tracker).dataset.awcPhase).toBe('night');
+        sendHour({ source: other, entity: 'weather.home', sun: 'sun.sun', at: null, temperature: null, sky: null });
+        expect(frame(tracker).hasAttribute('data-awc-phase')).toBe(false);
     });
 
     it('has none on the compact tracker, and takes them down when the season is turned off', () => {

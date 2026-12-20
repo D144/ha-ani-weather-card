@@ -85,15 +85,23 @@ const FADE_SEC = 1.5;
  * Only where the sky has no free lane does it wait at the edge.
  */
 const LANE_GAP_PX = 14;
-/** Between a plane's lane and the one it takes beside it. */
-const LANE_SPACE_PX = 4;
+/**
+ * Between a plane's lane and the one it takes beside it: a little more than
+ * LANE_MARGIN_PX, so the lane it steps into is clear of the one it left.
+ */
+const LANE_SPACE_PX = 9;
 /** How many lanes above or below a plane may take. */
 const LANE_STEPS = 8;
 /** The band planFlyover keeps planes in, as percent of the card's height: a plane that changes lane stays in it, and the lane under the words keeps their order within it. */
 const SKY_BAND_TOP = 3;
 const SKY_BAND_BOTTOM = 40;
-/** Planes whose heights come within this of each other share a lane. */
-const LANE_MARGIN_PX = 2;
+/**
+ * Planes whose ways come within this of each other, up or down, tags
+ * included, share a lane. Any nearer and two tags read as one: the space
+ * between them is no more than the space between a tag's own two lines, and
+ * their shadows meet.
+ */
+export const LANE_MARGIN_PX = 8;
 /** A plane waits no longer than this for its lane at the usual pace (longer at a slower plane_speed, as every crossing is); past it, it isn't flown, as past the most at once. */
 export const LANE_HOLD_MAX_SEC = 30;
 /** How finely a wait is looked for. */
@@ -397,9 +405,12 @@ export class PlanesAnimation extends BaseAnimation {
         const labelHalf = label ? Math.max(LABEL_HEIGHT_PX, label.offsetHeight) / 2 : 0;
         const ys = [startY, endY];
         const mid = planeHeight * drawing.midTop / 100;
+        // Nose up or down, the drawing reaches past its box at either end: a few px for a large plane climbing
+        const turn = Math.abs(plan.tiltDeg + pitch) * Math.PI / 180;
+        const reach = Math.max(0, (planeWidth / 2) * Math.sin(turn) - (planeHeight / 2) * (1 - Math.cos(turn)));
         const lane: Lane = {
-            top: Math.min(...ys) + Math.min(0, mid - labelHalf),
-            bottom: Math.max(...ys) + Math.max(planeHeight, mid + labelHalf),
+            top: Math.min(...ys) + Math.min(-reach, mid - labelHalf),
+            bottom: Math.max(...ys) + Math.max(planeHeight + reach, mid + labelHalf),
             startX,
             speed: (endX - startX) / plan.durationSec,
             width: planeWidth + (label ? LABEL_GAP_PX + labelWidth : 0),

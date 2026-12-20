@@ -255,11 +255,13 @@ export function attachForecastCard(host: ForecastHost): ForecastExtras {
     }
     const unlink = onHour(l => {
         if (l.source === el || l.entity !== cfg().entity || (slide && model?.tl?.unit === 'hour')) return;
-        if (l.at === null || slide?.active()) { daily?.follow(null); followSky(null); followWeather(null); followAmounts(null); return; }
+        if (l.at === null || slide?.active()) { daily?.follow(null); followSky(null); followWeather(null); followAmounts(null); if (!slide?.active()) delete root.dataset.awcPhase; return; }
         // A card in another unit sends its temperature in its own
         const mine = /F/.test(String(host.hass()?.states[cfg().entity ?? '']?.attributes?.temperature_unit ?? '')) ? '°F' : '°C';
         daily?.follow({ at: l.at, temperature: l.temperature !== null && l.unit ? convertTemperature(l.temperature, l.unit, mine) : l.temperature });
         followSky(cfg().color_palette === 'theme' ? null : l.sky);
+        // What's lit by the hour, the season's lights, goes there too
+        if (l.phase) root.dataset.awcPhase = l.phase; else delete root.dataset.awcPhase;
         followWeather(l.weather);
         followAmounts(l.weather ? l.amounts : null);
     });

@@ -6,5 +6,8 @@
 // bundles don't share a module scope).
 
 import { NoteWriter } from './note-generator';
+import { sayVersion } from './bundles';
+
+sayVersion('animated-weather-card-note');
 
 window.AnimatedWeatherCardNote = NoteWriter;

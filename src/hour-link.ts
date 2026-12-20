@@ -35,6 +35,8 @@ export interface HourLink {
      * without weather_effects). A card that follows without a slide of its own takes it (the forecast card's days).
      */
     weather?: Record<string, number> | null;
+    /** The sky's phase at that hour (day, dawn, dusk, night), for what's lit by the hour: the season's lights; null at home and near now */
+    phase?: string | null;
     /** The weather's amounts there (auto mode: how much rain, cloud, fog and wind); null at home, in manual and from a still card */
     amounts?: EngineAmounts | null;
 }
