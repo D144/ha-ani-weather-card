@@ -591,6 +591,8 @@ export interface StoredNote {
     /** factsKey of the facts it states */
     facts: string;
     condition: string;
+    /** HA's condition timestamp, independent of the clocks on the screens sharing this note. */
+    conditionChangedAt?: number;
     line: string;
     note: string;
     /** When it was written, ms since the epoch */
@@ -888,9 +890,13 @@ export class NoteWriter {
         const stored = this.stored;
         const now = cardNow();
 
-        // The stored note, while it's still about this weather
-        const usable = !!stored?.line && stored.signature === signature && stored.condition === facts.condition;
+        // Two screens can have different copies of the weather entity. The older one
+        // must not answer each new note by immediately writing the old condition back.
+        const changedAt = Date.parse(weather.last_changed);
+        const behind = stored?.conditionChangedAt !== undefined && changedAt < stored.conditionChangedAt;
         const age = now - (stored?.written ?? 0);
+        const usable = !!stored?.line && stored.signature === signature
+            && (behind ? age < NOTE_REFRESH_MINUTES * 60_000 : stored.condition === facts.condition);
         const fresh = usable && age < NOTE_REFRESH_MINUTES * 60_000 && (stored!.facts === factsId || age < SETTLE_MS);
         if (fresh) this.waking = false;
 
@@ -902,9 +908,9 @@ export class NoteWriter {
         const writingHere = NoteWriter.writing.has(key);
         const claim = stored?.claim && stored.claim.by !== this.id && now - stored.claim.at < CLAIM_MS ? stored.claim : null;
         const settled = this.storage === 'ready' && this.forecastSettled && this.calendarSettled;
-        const canWrite = !fresh && visible && hasAiTask && settled && !backingOff && !writingHere && !claim;
+        const canWrite = !behind && !fresh && visible && hasAiTask && settled && !backingOff && !writingHere && !claim;
         // Not while the AI Task isn't set up: its retries would blink a placeholder every ten minutes
-        const coming = this.storage !== 'failed' && !fresh && hasAiTask && !this.unconfigured
+        const coming = !behind && this.storage !== 'failed' && !fresh && hasAiTask && !this.unconfigured
             && (canWrite || writingHere || !!claim || (visible && !settled && !backingOff));
 
         // Show the stored note first, then switch the placeholder: a card
@@ -919,7 +925,7 @@ export class NoteWriter {
         if (!fresh && visible && !hasAiTask) {
             this.warnOnce('no-ai-task', 'the note needs Home Assistant 2025.8 or later, with an AI integration that provides an AI Task (OpenAI, Anthropic, Google, Ollama…)');
         }
-        if (canWrite) void this.write(key, signature, facts, factsId);
+        if (canWrite) void this.write(key, signature, facts, factsId, changedAt);
     }
 
     /** Say once, in the console, why there's no note (or what it leaves out). */
@@ -929,7 +935,7 @@ export class NoteWriter {
         console.warn(`Animated Weather Card: ${lead}${message}`);
     }
 
-    private async write(key: string, signature: string, facts: NoteFacts, factsId: string): Promise<void> {
+    private async write(key: string, signature: string, facts: NoteFacts, factsId: string, changedAt: number): Promise<void> {
         const hass = this.host.hass!;
         const config = this.host.config!;
         NoteWriter.writing.add(key);
@@ -962,7 +968,12 @@ export class NoteWriter {
             const parsed = parseNote(result?.response?.data);
             if (!parsed) throw new NoteProblem('empty', 'the AI Task answered with no note');
 
-            const note: StoredNote = { signature, facts: factsId, condition: facts.condition, ...parsed, written: cardNow(), claim: null };
+            // A newer condition may have arrived while this request was in flight.
+            if (this.stored?.conditionChangedAt !== undefined && changedAt < this.stored.conditionChangedAt) return;
+            const note: StoredNote = {
+                signature, facts: factsId, condition: facts.condition, ...parsed, written: cardNow(), claim: null,
+                ...(Number.isFinite(changedAt) ? { conditionChangedAt: changedAt } : {}),
+            };
             this.stored = note;
             this.unconfigured = false;
             await this.save(key, note);

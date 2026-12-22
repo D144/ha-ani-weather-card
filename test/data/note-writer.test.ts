@@ -549,6 +549,66 @@ describe('writing the note', () => {
         expect(ha.service).toHaveBeenCalledTimes(3);
     });
 
+    it('does not let a stale tablet overwrite a newer weather condition on each visit', async () => {
+        const ha = homeAssistant();
+        const stale = ha.make();
+        const current = ha.make();
+        stale.states['weather.home'] = { ...ha.weather('partlycloudy'), last_changed: '2026-10-20T08:00:00Z' };
+        current.states['weather.home'] = { ...ha.weather('clear-night'), last_changed: '2026-10-20T09:00:00Z' };
+        for (const state of [stale, current, stale, current, stale, current]) {
+            const card = screen(state);
+            card.writer.start();
+            await settle();
+            expect(card.shown()?.line).toBe('Grey, again.');
+            expect(card.writing()).toBe(false);
+            card.writer.stop();
+        }
+        expect(ha.service).toHaveBeenCalledTimes(2);
+        expect([...ha.store.values()][0]).toMatchObject({ condition: 'clear-night' });
+    });
+
+    it('discards a slow answer if another screen already saved a newer condition', async () => {
+        const ha = homeAssistant();
+        const hass = ha.make();
+        hass.states['weather.home'] = { ...ha.weather(), last_changed: '2026-10-20T08:00:00Z' };
+        let finish: (value: unknown) => void = () => {};
+        ha.service.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        const card = screen(hass);
+        card.writer.start();
+        await settle();
+        const key = noteStorageKey(card.host.config!);
+        const newer = {
+            condition: 'clear-night', conditionChangedAt: Date.parse('2026-10-20T09:00:00Z'),
+            line: 'Clear.', note: 'Clear tonight.', written: Date.now(), signature: NOTE_PROMPT_VERSION + ':°C',
+        };
+        await hass.callWS({ type: 'frontend/set_user_data', key, value: newer });
+        finish({ response: { data: { line: 'Old.', note: 'Old forecast.' } } });
+        await settle();
+        expect(ha.store.get(key)).toEqual(newer);
+        expect(card.shown()?.line).toBe('Clear.');
+        expect(ha.service).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry an expired note from a newer reading of the same condition', async () => {
+        const ha = homeAssistant();
+        const current = ha.make();
+        current.states['weather.home'] = { ...ha.weather(), last_changed: '2026-10-20T09:00:00Z' };
+        const first = screen(current);
+        first.writer.start();
+        await settle();
+        first.writer.stop();
+        await vi.advanceTimersByTimeAsync(61 * 60_000);
+        const stale = ha.make();
+        stale.states['weather.home'] = { ...ha.weather(), last_changed: '2026-10-20T08:00:00Z' };
+        // Delay a potential answer so an immediate retry loop cannot hang the test.
+        ha.service.mockImplementationOnce(() => new Promise(() => {}));
+        const second = screen(stale);
+        second.writer.start();
+        await settle();
+        second.writer.stop();
+        expect(ha.service).toHaveBeenCalledTimes(1);
+    });
+
     it('lets a young note stand when this screen reads the facts a little differently', async () => {
         const ha = homeAssistant();
         const { writer } = screen(ha.make());
